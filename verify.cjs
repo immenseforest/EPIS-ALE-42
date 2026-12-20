@@ -1,0 +1,307 @@
+const fs=require('fs'),http=require('http'),assert=require('node:assert/strict'),{spawn}=require('child_process')
+fs.mkdirSync('work',{recursive:true})
+const origin='http://127.0.0.1:44242',home=fs.mkdtempSync('work/check-')
+let worker,requests=[],tokens=[]
+let hold=false,held,malformed=false
+const mock=http.createServer(async(req,res)=>{
+ if(req.url.startsWith('/v2/country/CA/indicator/'))return res.end(JSON.stringify([{page:1,pages:1},Array.from({length:6},(_,i)=>({date:String(2000+i),value:i*i+10,indicator:{value:'Fixture indicator'},country:{value:'Canada'}}))]))
+ if(req.url.startsWith('/europepmc/webservices/rest/search?'))return res.end(JSON.stringify({resultList:{result:[{pmcid:'PMC12345',isOpenAccess:'Y',title:'Fixture article'}]}}))
+ if(req.url==='/europepmc/webservices/rest/PMC12345/fullTextXML')return res.end('<article><body><p>This fixture paragraph documents a specific recorded observation and is long enough for the evidence extraction test.</p></body></article>')
+ if(req.url.startsWith('/w/api.php?')){const q=new URL(req.url,'http://localhost').searchParams;return res.end(JSON.stringify(q.get('action')==='query'?{query:{search:[{pageid:123,title:'Fixture archive'}]}}:{parse:{title:'Fixture archive',revid:456,text:'<p>This is a transcription fixture containing a clearly attributed passage for exact quotation matching testing.</p>'}}))}
+if(req.url.startsWith('/works?'))return res.end(JSON.stringify({message:{items:[{DOI:'10.0000/fixture',title:['Fixture literature lead']}]}}))
+ if(req.url.startsWith('/api/records?'))return res.end(JSON.stringify({hits:{hits:[{id:42,metadata:{title:'Test data'},files:[{key:'test.csv',size:35}]}]}}))
+ if(req.url==='/api/records/42/files/test.csv/content')return res.end('x,y\n1,1\n2,2\n3,4\n4,3\n5,7')
+ let s='';for await(const c of req)s+=c;tokens.push(req.headers.authorization);requests.push(JSON.parse(s));if(hold&&s.includes('Competing explanations')){held=res;return}
+ if(s.includes('Assess entailment for each cited sentence'))return res.end(JSON.stringify({message:{content:JSON.stringify({checks:[{number:1,verdict:'Insufficient',reason:'Fixture limitations'}]})}}))
+ if(s.includes('Use exact supplied claim IDs')&&s.includes('Mixed fixture adaptive'))return res.end(JSON.stringify({message:{content:'A broad interpretation ['+s.match(/auto-[a-f0-9]{24}/)[0]+']. Limitations remain.'}}))
+ if(s.includes('judgments:[{id:string')){const id=s.match(/auto-[a-f0-9]{24}/)?.[0];return res.end(JSON.stringify({message:{content:JSON.stringify({assessment:'Fixture independent decision',critical:false,judgments:id?[{id,verdict:s.includes('Mixed fixture')&&s.includes('Independent evidence integrity challenge')?'Contradicts':'Supports',reason:'Fixture independent judgment'}]:[]})}}))}
+ if(s.includes('Each quote must be an exact contiguous substring'))return res.end(JSON.stringify({message:{content:JSON.stringify({assessment:'Fixture evidence audit',screening:[{document:'D1',decision:'Include',reason:'Matches outcome',criterion:'Field study'}],...(s.includes('Combine dataset selection')?{index:0,x:'x',y:'y',reason:'Fixture dataset'}:{}),claims:[{document:'D1',passage:'P1',quote:'This fixture paragraph documents a specific recorded observation',claim:'A fixture observation was recorded',theme:'Observation',rationale:'Recorded account',hypothesis:'H1',reason:'Exact fixture excerpt'},{document:'D1',passage:'P1',quote:'This invented quote cannot occur in any source',claim:'Fabrication must be rejected'},{document:'D1',passage:'P1',quote:'This fixture paragraph documents a specific recorded observation',claim:'A fixture observation was recorded',reason:'Duplicate'},{document:'D9',passage:'P1',quote:'Unknown source should always be rejected',claim:'Invalid source'}]})}}))
+ if(s.includes('Reject all with index'))return res.end(JSON.stringify({message:{content:JSON.stringify({index:0,x:s.includes('World Bank fixture')?'year':'x',y:s.includes('World Bank fixture')?'value':'y',reason:'Fixture match'})}}))
+ if(malformed){malformed=false;res.end(JSON.stringify({message:{content:'invalid protocol'}}));return}
+ res.end(JSON.stringify({message:{content:s.includes('Return only JSON')?JSON.stringify({question:'Test question',method:'OLS',stoppingRule:'One pass',...(s.includes('Compare attributed passages')?{searches:[{language:'zh',query:'fixture'},{language:'en',query:'fixture'}],priorities:['theory','scout']}:{}),...(s.includes('World Bank fixture')?{worldBank:{country:'CA',indicator:'SP.POP.TOTL',start:2000,end:2005}}:{}),...(s.includes('Polynomial fixture')?{analysis:{kind:'polynomial',coefficients:[1,0,1],domain:[-2,2]}}:{}),assignments:['Interpret','Explain','Challenge','Scout','Audit'].reduce((a,v,i)=>({...a,[i]:v}),{})}):'Synthetic provider fixture only'}}))})
+const delay=n=>new Promise(r=>setTimeout(r,n))
+async function start(){worker=spawn(process.execPath,['--preserve-symlinks-main','server.js'],{env:{...process.env,EPIS_HOME:home,PORT:44242,NODE_ENV:'test',TEST_MODEL_PORT:44243,EPIS_OLLAMA_PRIMARY:'test-credential-000'},stdio:['ignore','pipe','inherit']});await Promise.race([new Promise(r=>worker.stdout.once('data',r)),new Promise((_,rej)=>worker.once('exit',()=>rej(Error('startup'))))])}
+async function stop(){if(worker&&worker.exitCode===null&&!worker.signalCode)await new Promise(r=>{worker.once('exit',r);worker.kill()})}
+async function state(id){return (await(await fetch(origin+'/state')).json()).projects.find(p=>p.id===id)}
+async function act(p,op,d={}){const v=await(await fetch(origin+'/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:p?.id,rev:p?.rev,op,...d})})).json();if(v.error)throw Error(v.error);return state(v.id)}
+async function done(p){for(let i=0;i<900;i++){p=await state(p.id);if(p.status!=='Running')return p;await delay(120)}throw Error('timeout')}
+async function test(){
+ await new Promise(r=>mock.listen(44243,'127.0.0.1',r));await start()
+ const request=async (op,d={})=>{
+ const res=await fetch(origin+'/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...d})})
+ const v=await res.json();if(v.error)throw Error(v.error);return v
+ }
+ const library=async()=>await (await fetch(origin+'/teams')).json()
+ const online=async d=>{const res=await fetch(origin+'/action',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(d)});return res.json()}
+ const found=await online({op:'findData',query:'signal'})
+ assert.equal(found.items[0].file,'test.csv')
+ assert.ok((await online({op:'fetchData',record:'42',file:'../test.csv'})).error)
+ const dataset=await online({op:'fetchData',record:'42',file:'test.csv'})
+ const lib=await library()
+ assert.equal(lib.templates.length,6)
+ assert.equal(lib.versions.length,0)
+ assert.deepEqual((await (await fetch(origin+'/state')).json()).projects,[])
+ for(const v of lib.templates){assert.equal(new Set(v.team.map(t=>t.role)).size,6);assert.equal(v.team.length,6)}
+ const custom=structuredClone(lib.templates[1])
+ custom.name='Test research unit'
+ custom.team.forEach((a,i)=>{a.name='Member '+i;a.persona='Persona '+i;a.specialization='Expert '+i;a.instruction='Custom instruction '+i;a.model='fixture';a.budget+=i+1;a.credential='local-primary'})
+ custom.team[0].access={notes:false,results:false,sources:false}
+ const one=await request('saveTeam',custom)
+ const unpacked=await request('importTeam',{pack:JSON.parse(JSON.stringify({schema:'epis-team/1',name:one.name,team:one.team}))})
+ assert.deepEqual(custom,unpacked)
+ const copy=await request('saveTeam',{...unpacked,name:'Independent copy'})
+ assert.notEqual(copy.rid,one.rid)
+ const p0=await act(null,'create',{demo:true})
+ const assigned=await act(p0,'assignTeam',one)
+ assert.equal(assigned.roster.version,1)
+ const changed=structuredClone(one);changed.team[0].name='Delta II'
+ const two=await request('saveTeam',changed)
+ assert.equal(two.version,2)
+ await assert.rejects(request('saveTeam',changed))
+ for(const mutate of [r=>r.pop(),r=>r.push(r[5]),r=>r[1]=r[0],r=>r[4].enabled=false,r=>r[4].access.sources=false,r=>r[2].access.notes=true,r=>r[2].budget=2,r=>r[0].token='bad',r=>r[0].credential='not-an-alias']){
+ const v=structuredClone(custom);mutate(v.team);await assert.rejects(request('importTeam',{pack:v}));await assert.rejects(request('saveTeam',v))
+ }
+ await stop();await start()
+ assert.equal((await library()).versions.length,3)
+ assert.deepEqual(await request('getTeam',one),one)
+ assert.deepEqual((await state(assigned.id)).team,one.team)
+ assert.deepEqual((await request('snapshot',{id:assigned.id,from:assigned.rev})).team,one.team)
+ const proposal='Study title: Demo α\r\nObjective and questions\r\nDoes time matter?\r\nHypotheses · one per line\nH0 — No change\nH1 — Change\nProtocol and stopping rules\nOne fixed sample\n\nSecond paragraph\nSOURCE AND COVERAGE\nReference 1\nR LABORATORY\nPredictor column: time\nResponse column: signal\nSETTINGS AND HUMAN REVIEW\nRecommended mode — Autonomous'
+ for(const text of [proposal+'\nStudy title: Duplicate',proposal.replace('Objective and questions',''),proposal+'\napi_key: secret','invalid'])await assert.rejects(request('importProposal',{text}))
+ const preview=await request('previewProposal',{text:proposal})
+ assert.equal(preview.fields.mode,'Supervised')
+ assert.equal(preview.fields.x,'time');assert.equal(preview.fields.y,'signal')
+ assert.equal(preview.fields.protocol,'One fixed sample\n\nSecond paragraph')
+ assert.equal((await library()).versions.length,3)
+ let imported=await act(assigned,'importProposal',{text:proposal})
+ assert.notEqual(imported.id,assigned.id);assert.equal(imported.calls,0);assert.equal(imported.team.length,6)
+ assert.equal((await state(assigned.id)).rev,assigned.rev)
+ await stop();await start()
+ imported=await state(imported.id)
+ assert.equal(imported.proposal.original,proposal);assert.equal(imported.title,'Demo α')
+ assert.ok(imported.team.every(t=>!t.model))
+ imported=await done(await act(imported,'team'))
+ assert.match(imported.notes.at(-1).text,/Missing: CSV dataset for R regression, agent model assignments/)
+ assert.equal(imported.calls,0)
+ imported=await act(imported,'save',{value:imported,csv:Buffer.from('time,signal\n1,2').toString('base64')})
+ assert.ok(imported.claims.includes('H0'));assert.equal(imported.sources,'Reference 1')
+ assert.equal(requests.length,0)
+ console.log('PASS import validation, read-only preview, new project isolation, UTF-8, restart, first CSV, no model calls')
+ const tested=await done(await act(assigned,'ask',{i:0,question:'Probe'}))
+ assert.equal(tested.calls,1);assert.equal(tokens.pop(),'Bearer test-credential-000')
+ assert.ok(!JSON.stringify(tested).includes('test-credential-000'))
+ const req=requests.pop();assert.ok(req.messages[0].content.includes('Persona 0'));assert.ok(req.messages[0].content.includes('Expert 0'))
+ for(const k of ['notes','sources','results'])assert.ok(!req.messages[1].content.includes('"'+k+'":'))
+ console.log('PASS 6 presets, 6 edits, version history, duplicate, import/export, assignment, restart, permission filtering, credential alias and 9 invalid configurations')
+
+
+ let p=await act(null,'create',{demo:true});assert.equal(p.team.length,6)
+ p=await done(await act(p,'team'));assert.equal(p.status,'Blocked')
+ p.team.forEach(a=>a.model='fixture');p.mode='Autonomous'
+ p=await act(p,'save',{value:p})
+ const before=p
+ p=await act(p,'team')
+ await assert.rejects(act(before,'team'))
+ p=await done(p);assert.ok(p.output,JSON.stringify(p.notes));assert.equal(requests.length,9);assert.equal(p.calls,9)
+ console.log('PASS six roles, nine test calls, stale revision rejected, R and PDF')
+ assert.equal(p.flow.tasks.length,11)
+ assert.equal(p.flow.tasks.at(-1).status,'REVIEW_REQUIRED')
+ assert.ok(p.flow.messages.length>0)
+ for(const t of p.flow.tasks)assert.equal(t.hash,require('crypto').createHash('sha256').update(JSON.stringify(t.output)).digest('hex'))
+ assert.equal(p.flow.tasks.filter(t=>t.i===2).length,3)
+ const pdf=await fetch(origin+'/files/'+p.output+'/manuscript.pdf');const pdfBytes=Buffer.from(await pdf.arrayBuffer());assert.equal(pdfBytes.subarray(0,4).toString(),'%PDF');assert.ok((pdfBytes.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length>=3,'PDF must retain every page')
+ const branch=await act(p,'branch',{from:p.rev});assert.notEqual(p.id,branch.id)
+ for(let i=0;i<3;i++)p=await act(p,'review',{i,reason:'test review',verdict:i===0?'Critical defect':'Pass'})
+ assert.equal(p.status,'Review required')
+ p=await act(p,'review',{i:0,reason:'test only',verdict:'Pass'});assert.equal(p.status,'Internal review passed')
+ await stop();await start();assert.equal((await state(p.id)).status,p.status)
+ console.log('PASS branch, review veto, restart')
+ p=await act(p,'save',{value:p,csv:Buffer.from('time,signal\n1,no').toString('base64')});assert.equal(p.output,null)
+ p=await done(await act(p,'analyse'));assert.equal(p.status,'Blocked')
+ const raw=fs.readFileSync(home+'/'+branch.output+'/raw.csv')
+ p=await act(p,'save',{value:p,csv:raw.toString('base64')})
+ p=await act(p,'analyse');await act(p,'pause');p=await done(p);assert.equal(p.status,'Paused')
+ p=await done(await act(p,'analyse'));assert.equal(p.results.hash,branch.results.hash)
+ p.cap=p.calls;p=await act(p,'save',{value:p});p=await done(await act(p,'team'));assert.equal(p.status,'Blocked');assert.equal(requests.length,9)
+ console.log('PASS stale report invalidation, invalid CSV, pause, retry, upload and budget cap')
+ let w=await act(null,'create',{demo:true})
+ w.team.forEach(t=>t.model='fixture');w.mode='Autonomous';w.rate=5;w.ceiling=44
+ w=await act(w,'save',{value:w})
+ w=await done(await act(w,'team'));assert.equal(w.calls,0);assert.equal(w.status,'Blocked')
+ w.ceiling=45;w=await act(w,'save',{value:w})
+ const offset=requests.length
+ hold=true
+ w=await act(w,'team')
+ for(let i=0;i<100;i++){w=await state(w.id);if(held&&w.flow.tasks[1].status==='COMPLETED')break;await delay(40)}
+ assert.ok(held);assert.equal(w.flow.tasks[2].status,'RUNNING')
+ const hash=w.flow.tasks[1].hash
+ await stop();held.destroy();hold=false;await start()
+ w=await state(w.id)
+ assert.equal(w.status,'Waiting for input')
+ assert.equal(w.flow.tasks[2].status,'WAITING_FOR_INPUT')
+ assert.equal(w.flow.tasks[3].status,'BLOCKED')
+ await assert.rejects(act(w,'team'))
+ await assert.rejects(act(w,'resolve',{task:w.flow.tasks[2].id}))
+ w=await act(w,'resolve',{task:w.flow.tasks[2].id,reply:'Recovered test fixture response'})
+ w=await done(await act(w,'team'))
+ assert.equal(w.calls,9);assert.equal(w.spent,45);assert.equal(w.flow.tasks[1].hash,hash)
+ assert.equal(requests.length-offset,9);assert.equal(w.status,'Review required')
+ assert.equal(requests.slice(offset).filter(a=>a.messages[1].content.includes('Return only JSON')).length,1)
+ assert.equal(requests.slice(offset).filter(a=>a.messages[1].content.split('\n').at(-1).includes('Search strategy and contradictory')).length,1)
+ console.log('PASS hard kill during parallel execution, reconciliation, preserved results, exact spend ceiling, no duplicate requests')
+ let z=await act(null,'create',{demo:true})
+ z.team=w.team;z.cap=20;z.mode='Supervised'
+ z=await act(z,'save',{value:z});malformed=true
+ z=await done(await act(z,'team'));assert.equal(z.status,'Waiting for input')
+ const plan=z.flow.tasks[0]
+ await assert.rejects(act(z,'resolve',{task:plan.id,confirmUnfulfilled:true}))
+ z=await act(z,'resolve',{task:plan.id,reply:JSON.stringify(w.flow.protocol)})
+ hold=true;held=null;z=await act(z,'team')
+ for(let i=0;i<100&&!held;i++)await delay(30)
+ assert.ok(held);await act(z,'pause');held.end(JSON.stringify({message:{content:'paused response'}}));hold=false
+ z=await done(z);assert.equal(z.status,'Paused');assert.equal(z.calls,3)
+ await stop();await start();z=await state(z.id);assert.equal(z.status,'Paused')
+ z=await done(await act(z,'team'));assert.equal(z.calls,4);assert.equal(z.status,'Paused')
+ z=await act(z,'cancel');await assert.rejects(act(z,'team'));assert.equal(z.status,'Cancelled')
+ z=await act(z,'save',{value:z});hold=true;held=null;z=await act(z,'team');z=await done(z)
+ z=await act(z,'team')
+ for(let i=0;i<100&&!held;i++)await delay(30)
+ assert.ok(held);held.destroy();hold=false;z=await done(z)
+ assert.equal(z.status,'Waiting for input')
+ z=await act(z,'resolve',{task:z.flow.tasks[2].id,confirmUnfulfilled:true})
+ z=await done(await act(z,'team'));assert.equal(z.flow.tasks[2].attempts,2)
+ z=await act(z,'cancel')
+ let b=await act(null,'create',{demo:true});b.team=w.team;b.mode='Autonomous'
+ b=await act(b,'save',{value:b});hold=true;held=null;b=await act(b,'team')
+ for(let i=0;i<100&&!held;i++)await delay(30)
+ assert.ok(held);await act(b,'cancel');b=await done(b);held.destroy()
+ assert.equal(b.status,'Cancelled');assert.ok(b.flow.tasks.every(t=>['CANCELLED','COMPLETED'].includes(t.status)))
+ hold=false;held=null
+ let h=await act(null,'create')
+ Object.assign(h,{method:'Historical-comparative',mode:'Autonomous',objective:'Compare primary sources',title:'Case comparison',team:w.team})
+ h=await act(h,'save',{value:h})
+ h=await done(await act(h,'team'))
+ assert.equal(h.status,'Review required',JSON.stringify(h.notes.at(-1)))
+ assert.ok(h.results.register);assert.equal(h.calls,9)
+ assert.ok(!fs.existsSync(home+'/'+h.output+'/raw.csv'))
+ await assert.rejects(act(h,'review',{i:2,verdict:'Pass',reason:'empty'}))
+ let n=await act(null,'create')
+ for(const method of ['Qualitative','Theoretical','Systematic literature review','Mixed methods']){
+ Object.assign(n,{method,title:'Method check',objective:'Check PDF',x:'x',y:'y',dataSource:'Offline upload'})
+ n=await act(n,'save',{value:n,csv:method==='Mixed methods'?dataset.csv:undefined})
+ n=await done(await act(n,'analyse'))
+ assert.ok(n.output,JSON.stringify(n.notes.at(-1)))
+ assert.equal(!!n.results.register,method!=='Mixed methods')
+ }
+ let onlineStudy=await act(null,'create')
+ Object.assign(onlineStudy,{method:'Quantitative',mode:'Autonomous',team:w.team,title:'Signal',objective:'Assess slope',dataSource:'Internet search',autoLaunch:true})
+ onlineStudy=await act(onlineStudy,'save',{value:onlineStudy})
+ onlineStudy=await done(await act(onlineStudy,'team'))
+ assert.equal(onlineStudy.status,'Draft complete',JSON.stringify(onlineStudy.flow.tasks.map(t=>t.history.at(-1))))
+ assert.equal(onlineStudy.flow.closed,'DRAFT_COMPLETE');assert.equal(onlineStudy.flow.literature.items.length,1);assert.match(onlineStudy.sources,/NOT verified evidence/);assert.match(onlineStudy.discussion,/Independent three-round agent review/);assert.equal(onlineStudy.calls,9);assert.equal(onlineStudy.x,'x');assert.equal(onlineStudy.flow.selection.hash,onlineStudy.results.hash)
+ assert.ok(fs.existsSync(require('path').join(home,onlineStudy.output,'figure.png')));assert.ok(fs.existsSync(require('path').join(home,onlineStudy.output,'hypothesis-status.csv')));assert.equal(onlineStudy.flow.tasks.at(-1).status,'COMPLETED');const pdfBefore=onlineStudy.output;onlineStudy=await act(onlineStudy,'review',{i:0,verdict:'Insufficient evidence',reason:'Optional review, not a workflow task'});assert.equal(onlineStudy.status,'Draft complete');assert.equal(onlineStudy.flow.closed,'DRAFT_COMPLETE');assert.equal(onlineStudy.output,pdfBefore);assert.equal(onlineStudy.flow.tasks.at(-1).status,'COMPLETED');assert.equal(onlineStudy.calls,9)
+ let evidenceStudy=await act(null,'create')
+ Object.assign(evidenceStudy,{method:'Historical-comparative',mode:'Autonomous',team:w.team,title:'Fixture source study',objective:'Compare attributed passages',hypotheses:'H1 - A fixture observation was recorded.',autoLaunch:true})
+ evidenceStudy=await act(evidenceStudy,'save',{value:evidenceStudy});evidenceStudy=await done(await act(evidenceStudy,'team'))
+ assert.equal(evidenceStudy.status,'Draft complete',JSON.stringify(evidenceStudy.notes.at(-1)))
+ assert.equal(evidenceStudy.flow.acquisition.documents.length,3);assert.equal(evidenceStudy.flow.acquisition.documents.filter(d=>d.language==='zh').length,1);assert.deepEqual(evidenceStudy.flow.allocation.decisions.find(d=>d.ready.includes('theory')).selected,['theory','scout'])
+ assert.equal(evidenceStudy.flow.claimCheck.accepted,1);assert.equal(evidenceStudy.flow.claimCheck.rejected.length,3)
+ assert.equal(evidenceStudy.evidence.length,1);assert.equal(evidenceStudy.evidence[0].machineMatched,true);assert.equal(evidenceStudy.evidence[0].verified,false);assert.equal(evidenceStudy.evidence[0].hypothesis,'H1')
+ assert.equal(evidenceStudy.calls,9)
+ assert.ok(fs.existsSync(require('path').join(home,evidenceStudy.output,'D1-source.xml')))
+ assert.ok(fs.existsSync(require('path').join(home,evidenceStudy.output,'claim-check.json')))
+ await assert.rejects(act(evidenceStudy,'review',{i:2,verdict:'Pass',reason:'Machine match alone is insufficient'}))
+ const resultFile=(p,f)=>require('path').join(home,p.output,f)
+ const readResult=(p,f)=>JSON.parse(fs.readFileSync(resultFile(p,f),'utf8'))
+ const judgments=readResult(evidenceStudy,'claim-adjudication.json')
+ assert.equal(judgments[0].disposition,'Provisional supports');assert.equal(judgments[0].humanVerified,false)
+ const links=readResult(evidenceStudy,'manuscript-dependencies.json');assert.equal(links.claims[0].id,evidenceStudy.evidence[0].id);assert.ok(links.claims[0].review.fit&&links.claims[0].review.challenge3)
+ assert.equal(readResult(evidenceStudy,'publication-status.json').knitr,'Rendered')
+ assert.ok(evidenceStudy.results.methodResults.some(r=>r.Metric==='Matched historical episodes'))
+ let wb=await act(null,'create')
+ Object.assign(wb,{method:'Quantitative',mode:'Autonomous',team:w.team,title:'World Bank fixture',objective:'World Bank fixture',dataSource:'Internet search',autoLaunch:true})
+ wb=await act(wb,'save',{value:wb});wb=await done(await act(wb,'team'))
+ assert.equal(wb.status,'Draft complete',JSON.stringify(wb.notes.at(-1)));assert.equal(wb.flow.selection.provider,'World Bank');assert.equal(wb.x,'year');assert.equal(wb.y,'value');assert.ok(fs.existsSync(resultFile(wb,'worldbank.json')));assert.equal(wb.calls,9)
+ let theory=await act(null,'create')
+ Object.assign(theory,{method:'Theoretical',mode:'Autonomous',team:w.team,title:'Polynomial fixture',objective:'Polynomial fixture',autoLaunch:true})
+ theory=await act(theory,'save',{value:theory});theory=await done(await act(theory,'team'))
+ assert.equal(theory.status,'Draft complete',JSON.stringify(theory.notes.at(-1)))
+ assert.ok(theory.results.methodResults.some(r=>r.Metric==='Sampled maximum'&&Number(r.Value)===5));assert.ok(fs.existsSync(resultFile(theory,'theory-grid.csv')));assert.ok(theory.results.methodFigure);assert.ok(fs.existsSync(resultFile(theory,'method-figure.pdf')));assert.match(fs.readFileSync(resultFile(theory,'publication-source.tex'),'utf8'),/\\documentclass/);assert.ok(theory.flow.allocation.adaptations.length)
+ assert.match(theory.results.summary,/101 points/);assert.match(theory.results.warning,/not a mathematical proof/);assert.equal(readResult(theory,'report-pages.json').evidenceLimited,false)
+ let mixed=await act(null,'create')
+ Object.assign(mixed,{method:'Mixed methods',mode:'Autonomous',team:w.team,title:'Mixed fixture',objective:'Mixed fixture',hypotheses:'H1 - A fixture observation was recorded.',dataSource:'Internet search',autoLaunch:true})
+ mixed=await act(mixed,'save',{value:mixed});mixed=await done(await act(mixed,'team'))
+ assert.equal(mixed.status,'Draft complete',JSON.stringify(mixed.notes.at(-1)));assert.equal(mixed.calls,9)
+ assert.ok(mixed.results.methodResults.some(r=>r.Metric==='Spearman rho'));assert.ok(mixed.results.methodResults.some(r=>r.Metric.startsWith('Excerpt token')))
+ assert.equal(readResult(mixed,'claim-adjudication.json')[0].disposition,'Inconclusive')
+ const wizard={schema:'epis-wizard/1',name:'Field team',agents:['safelane','mid','offlane','soft support','support','coach'].map((position,i)=>({position,name:'Researcher '+i,persona:'Careful scientist',specialization:'Field studies',instruction:'Evaluate study design.'}))}
+ const packet={schema:'epis-study/2',wizard,study:{title:'Field study',objective:'Compare field observations',hypotheses:'H1 - Differences exist',protocol:'Compare evidence',method:'Historical-comparative',dataSource:'Internet search',template:'Evidence brief',citationStyle:'Title-year'}}
+ const loaded=await act(null,'importProposal',{text:JSON.stringify(packet)})
+ assert.equal(loaded.method,packet.study.method);assert.equal(loaded.mode,'Autonomous');assert.equal(loaded.team[2].access.notes,false);assert.equal(loaded.calls,0)
+ assert.deepEqual((await request('importTeam',{pack:wizard})).team,loaded.team)
+ const beforeWizard=(await library()).versions.length
+ const callsBeforeWizard=requests.length
+ await assert.rejects(request('applyWizard',{pack:wizard,id:loaded.id,rev:loaded.rev-1}))
+ for(const mutate of [
+  p=>delete p.agents[4].persona,
+  p=>delete p.agents[5].specialization,
+  p=>p.agents.reverse(),
+  p=>p.agents[0].instruction='Password: example',
+  p=>p.budget=999
+ ]){
+  const bad=structuredClone(wizard);mutate(bad)
+  await assert.rejects(request('applyWizard',{pack:bad,id:loaded.id,rev:loaded.rev}))
+ }
+ assert.equal((await library()).versions.length,beforeWizard)
+ assert.deepEqual(await state(loaded.id),loaded)
+ const savedOnly=await request('applyWizard',{pack:wizard})
+ assert.deepEqual(await state(loaded.id),loaded)
+ const assignedWizard=await request('applyWizard',{pack:wizard,id:loaded.id,rev:loaded.rev})
+ assert.notEqual(savedOnly.rid,assignedWizard.rid)
+ await stop();await start()
+ const hydrated=await state(loaded.id)
+ assert.equal(hydrated.roster.rid,assignedWizard.rid)
+ assert.deepEqual(hydrated.team,loaded.team)
+ assert.deepEqual(await request('getTeam',savedOnly),savedOnly)
+ for(const key of ['cap','calls','ceiling','rate','spent'])assert.equal(hydrated[key],loaded[key])
+ assert.equal((await library()).versions.length,beforeWizard+2)
+ assert.equal(requests.length,callsBeforeWizard)
+ console.log('PASS clean state, Wizard validation and atomic import, six-role persistence after restart, unchanged project limits')
+ await assert.rejects(request('importTeam',{pack:{...wizard,agents:wizard.agents.slice(1)}}))
+ await assert.rejects(request('previewProposal',{text:JSON.stringify({...packet,study:{...packet.study,title:''}})}))
+ assert.ok(mixed.results.methodResults.some(r=>r.Metric==='Lowest CV error'))
+ let adaptive=await act(null,'create')
+ Object.assign(adaptive,{title:'Mixed fixture',objective:'Mixed fixture adaptive',hypotheses:'H1 - A fixture observation was recorded.',method:'Mixed methods',mode:'Autonomous',team:w.team.map(t=>({...t,budget:10})),adaptive:true,autoLaunch:true,cap:11,dataSource:'Internet search',template:'Technical report',citationStyle:'Title-year'})
+ adaptive=await act(adaptive,'save',{value:adaptive});adaptive=await done(await act(adaptive,'team'))
+ assert.equal(adaptive.status,'Draft complete',JSON.stringify(adaptive.notes.at(-1)))
+ assert.equal(adaptive.calls,11,JSON.stringify(adaptive.flow.allocation))
+ const sentence=adaptive.flow.manuscript.sentences[0]
+ assert.equal(sentence.status,'Agent: Insufficient')
+ const oldOutput=adaptive.output
+ adaptive=await done(await act(adaptive,'repairSentence',{number:1,hash:sentence.hash,claim:sentence.ids[0]}))
+ assert.equal(adaptive.status,'Draft complete',JSON.stringify(adaptive.notes.at(-1)));assert.equal(adaptive.calls,11);assert.notEqual(adaptive.output,oldOutput)
+ assert.equal(adaptive.flow.manuscript.sentences[0].status,'Exact excerpt')
+ assert.equal(adaptive.flow.manuscript.sentences[1].text,'Limitations remain.')
+ assert.ok(readResult(adaptive,'manuscript-dependencies.json').repairs.length===1)
+ let review=await act(null,'create')
+ Object.assign(review,{title:'Eligible studies',objective:'Screen comparable studies',hypotheses:'H1 - Positive effect',method:'Systematic literature review',team:w.team,mode:'Autonomous',autoLaunch:true,adaptive:true,cap:9,template:'Evidence brief'})
+ const effects='study,effect,se,measure,outcome,eligible,reason,independent\nA,1,1,MD,score,yes,Matches,yes\nB,3,1,MD,score,yes,Matches,yes\nC,99,1,MD,score,no,Wrong setting,yes'
+ review=await act(review,'save',{value:review,csv:Buffer.from(effects).toString('base64')});review=await done(await act(review,'team'))
+ assert.equal(review.status,'Draft complete',JSON.stringify(review.notes.at(-1)));assert.equal(review.calls,9)
+ assert.ok(review.results.methodResults.some(r=>r.Metric==='Common effect'&&Number(r.Value)===2))
+ assert.ok(review.results.methodResults.some(r=>r.Metric==='Screening Include'&&Number(r.Value)===1))
+ assert.ok(fs.existsSync(resultFile(review,'method-figure.pdf')))
+ review=await act(review,'save',{value:review,csv:Buffer.from(effects.replace('B,3,1,MD','B,3,1,SMD')).toString('base64')});review=await done(await act(review,'analyse'))
+ assert.ok(review.results.methodResults.some(r=>r.Metric==='Meta-analysis'&&r.Value==='Withheld'))
+ console.log('PASS Wizard round-trip, predictive comparison, two optional branches, exact budget, targeted citation repair, screening, pooled effects and incompatible-study refusal')
+
+ console.log('PASS mixed online dataset and evidence selection; dissent remains inconclusive')
+ console.log('PASS multilingual sources, independent structured provisional adjudication, Coach priorities, claim dependencies, knitr, World Bank and bounded polynomial experiment')
+
+ console.log('PASS full-text source fixtures, exact R quote matching, duplicate/fabrication rejection and separate review gate')
+ console.log('PASS automated CSV selection, R screening and provenance')
+ console.log('PASS six methods, evidence-only workflow, PDF, dataset search and selection fixture')
+ console.log('PASS malformed protocol quarantine, pause, supervised restart, cancellation and confirmed retry')
+}
+test().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await stop();mock.close()})
+

@@ -1,0 +1,13 @@
+projects/
+*-projects/
+EPIS-4242/
+work/
+*.sqlite*
+*.db
+*.log
+.env*
+*.pem
+*.key
+node_modules/
+outputs/*
+!outputs/chattoresearch.txt

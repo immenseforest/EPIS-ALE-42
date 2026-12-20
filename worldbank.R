@@ -1,0 +1,12 @@
+# Transform a bounded World Bank indicator response into reproducible CSV in R.
+library(jsonlite)
+r=read_json("worldbank.json",simplifyVector=FALSE)
+if(length(r)!=2||!is.list(r[[2]]))stop("No valid World Bank observations")
+rows=Filter(function(v)is.character(v$date)&&grepl("^[0-9]{4}$",v$date)&&is.numeric(v$value)&&length(v$value)==1&&is.finite(v$value),r[[2]])
+if(length(rows)<5)stop("Fewer than five complete annual observations")
+year=vapply(rows,function(v)as.integer(v$date),integer(1))
+value=vapply(rows,function(v)v$value,numeric(1))
+if(anyDuplicated(year))stop("Duplicate annual observations")
+d=data.frame(year=year,value=value)
+write.csv(d[order(d$year),],"raw.csv",row.names=FALSE)
+write_json(list(indicator=rows[[1]]$indicator$value,country=rows[[1]]$country$value,complete=nrow(d),excluded=length(r[[2]])-nrow(d),sourceHash=digest::digest(file="worldbank.json",algo="sha256")),"worldbank-meta.json",auto_unbox=TRUE)

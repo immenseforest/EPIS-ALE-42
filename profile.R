@@ -1,0 +1,6 @@
+options(warn=1)
+d=read.csv("raw.csv",check.names=FALSE,row.names=NULL)
+if(nrow(d)<5||anyDuplicated(names(d))||any(!nzchar(names(d))))stop("Invalid headers or fewer than five rows")
+ok=vapply(d,function(x)is.numeric(x)&&all(is.finite(x))&&length(unique(x))>1,logical(1))
+if(sum(ok)<2)stop("Need two complete varying numeric columns")
+jsonlite::write_json(list(rows=nrow(d),columns=as.list(head(names(d)[ok],60)),hash=digest::digest(file="raw.csv",algo="sha256")),"profile.json",auto_unbox=TRUE)

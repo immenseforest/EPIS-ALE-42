@@ -1,0 +1,85 @@
+---
+title: "EPIS-ALE-42 Research Report"
+format:
+  pdf:
+    pdf-engine: xelatex
+    keep-tex: true
+    colorlinks: true
+    geometry: margin=25mm
+engine: knitr
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+knitr::opts_chunk$set(echo=FALSE,warning=FALSE,message=FALSE)
+p <- jsonlite::read_json("input.json")
+r <- jsonlite::read_json("results.json", simplifyVector=TRUE)
+# Escape punctuation in untrusted text. Never evaluate model-generated source.
+safe <- function(x) {
+  x <- paste(unlist(x), collapse=" ")
+  gsub("([[:punct:]])","\\\\\\1",x,perl=TRUE)
+}
+```
+
+```{r}
+safeTable <- function(file) {
+  a <- read.csv(file,check.names=FALSE); a[] <- lapply(a,function(col)if(is.character(col))vapply(col,safe,"") else col); a
+}
+```
+
+## Study
+
+`r if (isTRUE(r$synthetic)) "**SYNTHETIC DATA — numerical demonstration only.**"`
+
+`r safe(p$template)`
+
+`r safe(p$title)`
+
+`r safe(p$objective)`
+
+## Hypotheses and protocol
+
+`r safe(p$hypotheses)`
+
+`r safe(p$protocol)`
+
+## Results
+
+`r safe(r$summary)`
+
+```{r}
+if (file.exists("estimates.csv")) knitr::kable(read.csv("estimates.csv"), digits=5)
+if (file.exists("evidence-coverage.csv")) knitr::kable(read.csv("evidence-coverage.csv"))
+```
+
+```{r}
+knitr::include_graphics("figure.pdf")
+```
+
+## Method-specific analysis
+
+```{r}
+knitr::kable(safeTable("method-results.csv"))
+if (file.exists("method-figure.pdf")) knitr::include_graphics("method-figure.pdf")
+```
+
+## Discussion and limitations
+
+`r safe(r$warning)`
+
+`r safe(if(is.null(p$flow$manuscript$text))p$discussion else p$flow$manuscript$text)`
+
+## Source and claim traceability
+
+```{r}
+if (file.exists("literature-leads.csv")) {
+  refs <- safeTable("literature-leads.csv")
+  if (identical(p$citationStyle,"Title-year")) refs <- refs[order(refs$Title,refs$Year),,drop=FALSE] else refs <- data.frame(Ref=seq_len(nrow(refs)),refs)
+  knitr::kable(refs)
+}
+```
+
+See manuscript-dependencies.json, claim-adjudication.json and the source snapshots for claim-level provenance. AI-assisted research; not externally peer reviewed.
