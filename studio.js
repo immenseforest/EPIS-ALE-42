@@ -507,24 +507,11 @@ const blueprint = [
     ['07', 'Verification', 'Check failures as well as successful runs.', 'Controlled tests exercise imports, spending limits, cancellation, restart and report generation.']
 ];
 const history42 = [
-    ['Dec 18', 'Build a personal research studio', 'Set up local storage, six configurable roles, project history, an R worker and a browser interface.'],
-    ['Dec 18', 'Connect a model and preserve progress', 'Added account checks, saved teams, task dependencies, bounded retries and revision history.'],
-    ['Dec 18–19', 'Import study proposals and launch autonomously', 'Added proposal preview, method selection, automatic data search and an explicit launch action.'],
-    ['Dec 18–19', 'Repair incomplete reports', 'Corrected multipage PDF output and reorganized the manuscript around methods, evidence and limitations.'],
-    ['Dec 19 · 06:18', 'Audit the engine against the blueprint', 'Added bounded full-text retrieval, source snapshots and exact quotation checks in R.'],
-    ['Dec 19 · 14:12', 'Make results and blockers easier to find', 'Moved report downloads into Activity and linked readiness warnings to the relevant controls.'],
-    ['Dec 19 · 15:33', 'Extend the analysis and publication pipeline', 'Added method-specific R work, structured judgments, Coach priorities and claim dependencies.'],
-    ['Dec 19 · 16:07', 'Expand analysis, review and team transfer', 'Added model comparisons, coding, screening, pooling, citation checks and a reusable Wizard team.'],
-    ['Dec 19 · 16:29', 'Prepare a clean start and explain autonomous launch', 'Specified a fresh workspace, one-step team assignment and a second guide page.'],
-    ['Dec 19 · 16:30', 'Apply the reset and verify imports', 'Cleared test research, retained built-in templates and checked six-role persistence after restart.'],
-    ['Dec 19 · 17:05', 'Preserve the studio palette', 'Recorded the navy canvas, blue navigation and orange emphasis as the visual standard.'],
-    ['Dec 19 · 17:41', 'Delete studies and prepare social visuals', 'Added per-study deletion and a separate editor for source-labelled images.'],
-    ['Dec 19 · 17:48', 'Bring the portable build up to date', 'Aligned the saved package with the Study and Wizard TXT formats.'],
-    ['Dec 19 · 18:02', 'Continue after a public dataset search fails', 'Added a reproducible synthetic illustration with explicit labels in the report.'],
-    ['Dec 20 · 00:12', 'Investigate an interrupted review', 'Restored the local service and identified an unresolved provider request.'],
-    ['Dec 20 · 00:14', 'Look for the missing reply', 'Checked saved revisions and found no recoverable response. The request stayed unresolved.'],
-    ['Dec 20 · 00:19', 'Improve recovery and show available usage', 'Saved replies before processing, added quota waits and displayed account limits. An authorized replacement completed the review.'],
-    ['Dec 20 · 00:41', 'Explain the studio and publish its source', 'Added this home page, process diagrams, a development record and a GitHub link.']
+    ['01', 'Local studio', 'Build a proposal, set up a team and keep earlier versions in the research archive.'],
+    ['02', 'Research checks', 'Trace quotes to saved sources. Compare them with alternative explanations. Repeat calculations in R.'],
+    ['03', 'Keeping work safe', 'Save replies as they arrive. Pause when a request may already have gone through.'],
+    ['04', 'Dotweaver', 'Look for links in public records. Each discovery keeps a separate log and call limit.'],
+    ['05', 'Reader reports', 'Open a short illustrated explanation or download the longer PDF with the original plan.']
 ];
 const mechanisms = [
     ['Research workflow', 'The Coach sets the protocol. Independent work can run in parallel before the final synthesis.', [
@@ -596,7 +583,7 @@ function Home42({ go, study }) {
                 React.createElement("p", null, description)))),
         section === 2 && React.createElement(React.Fragment, null,
             React.createElement("h1", null, "Documentation"),
-            React.createElement("p", null, "Public summaries of the available development conversations and build records. All times are Toronto time in December 2026. Earlier records preserve dates or ranges only."),
+            React.createElement("p", null, "See what each part of the studio does and how the features fit together."),
             React.createElement("h2", null, "Blueprint \u00B7 prompts 00\u201307"),
             blueprint.map(([id, name, goal, result]) => React.createElement("details", { key: id },
                 React.createElement("summary", null,
@@ -605,15 +592,629 @@ function Home42({ go, study }) {
                     name),
                 React.createElement("p", null, goal),
                 React.createElement("p", null, result))),
-            React.createElement("h2", null, "Development history"),
+            React.createElement("h2", null, "Feature milestones"),
             React.createElement("div", { className: "history42" }, history42.map(([date, request, outcome]) => React.createElement("article", { key: request },
                 React.createElement("time", null, date),
                 React.createElement("div", null,
                     React.createElement("b", null, request),
                     React.createElement("p", null, outcome)))))));
 }
+function ChartSummary({ info }) {
+    return React.createElement(React.Fragment, null,
+        React.createElement("p", null, info.reason),
+        React.createElement("div", { style: { overflowX: 'auto' } },
+            React.createElement("table", null,
+                React.createElement("thead", null,
+                    React.createElement("tr", null, ['Group', 'n', 'Mean', 'SD', 'Median', 'Q1', 'Q3', 'Outliers'].map(s => React.createElement("th", { key: s }, s)))),
+                React.createElement("tbody", null, info.summary.map(r => React.createElement("tr", { key: r.group }, ['group', 'n', 'mean', 'sd', 'median', 'q1', 'q3', 'outliers'].map(k => React.createElement("td", { key: k }, r[k] == null ? '—' : typeof r[k] === 'number' ? Number(r[k].toPrecision(5)) : r[k]))))))),
+        React.createElement("p", null, info.test),
+        info.technical && React.createElement("details", null,
+            React.createElement("summary", null, "How R checked this"),
+            React.createElement("p", null, info.technical)));
+}
+function PlotPanel({ project = null }) {
+    const [data, load] = S(null), [fields, setFields] = S([]), [csv, store] = S(''), [source, setSource] = S(''), [error, warn] = S(''), [pending, wait] = S(false), [x, setX] = S(''), [y, setY] = S(''), [design, assume] = S('unknown'), [kind, select] = S('auto'), [synthetic, mark] = S(false);
+    async function draw(raw = csv, pid = source, fresh = false) {
+        wait(true);
+        warn('');
+        load(null);
+        try {
+            const v = await rosterRequest('statChart', { csv: raw, project: pid, x: fresh ? '' : x, y: fresh ? '' : y, design: fresh ? 'unknown' : design, kind: fresh ? 'auto' : kind, synthetic });
+            load(v);
+            setFields(v.fields);
+            setX(v.info.x);
+            setY(v.info.y);
+        }
+        catch (e) {
+            warn(e.message);
+        }
+        finally {
+            wait(false);
+        }
+    }
+    function open(raw, pid) {
+        store(raw);
+        setSource(pid);
+        setX('');
+        setY('');
+        select('auto');
+        assume('unknown');
+        draw(raw, pid, true);
+    }
+    return React.createElement("article", { className: "chartPanel" },
+        React.createElement("h2", null, "Statistical charts"),
+        React.createElement("p", null, "Load a CSV for automatic chart selection. Processing stays on this computer and does not start a research run."),
+        React.createElement("fieldset", { disabled: pending },
+            React.createElement("div", { className: "row" },
+                project && React.createElement("button", { onClick: () => open('', project) }, "Chart saved data"),
+                React.createElement("label", null,
+                    "CSV file",
+                    React.createElement("input", { type: "file", accept: ".csv,text/csv", onChange: async (e) => { const f = e.target.files[0]; if (!f)
+                            return; e.target.value = ''; if (f.size > 5000000) {
+                            warn('Choose a file up to 5 MB.');
+                            return;
+                        } open(await f.text(), ''); } }))),
+            React.createElement("label", null,
+                React.createElement("input", { type: "checkbox", checked: synthetic, onChange: e => { mark(e.target.checked); load(null); } }),
+                " Label uploaded data as synthetic"),
+            (csv || source) && React.createElement(React.Fragment, null,
+                React.createElement("div", { className: "dwGrid" },
+                    [['Input or group', x, setX], ['Outcome', y, setY]].map(([name, value, setter]) => React.createElement("label", { key: name },
+                        name,
+                        React.createElement("input", { list: "plotfields", value: value, placeholder: "Automatic", onChange: e => { setter(e.target.value); load(null); } }))),
+                    React.createElement("datalist", { id: "plotfields" }, fields.map(f => React.createElement("option", { key: f, value: f }))),
+                    React.createElement("label", null,
+                        "Chart",
+                        React.createElement("select", { value: kind, onChange: e => { select(e.target.value); load(null); } }, Object.entries({ auto: 'Automatic', groups: 'Box and whiskers', candles: 'OHLC candles', series: 'Time series', scatter: 'Scatter + fit', histogram: 'Histogram' }).map(([k, t]) => React.createElement("option", { key: k, value: k }, t)))),
+                    React.createElement("label", null,
+                        "Group design",
+                        React.createElement("select", { value: design, onChange: e => { assume(e.target.value); load(null); } },
+                            React.createElement("option", { value: "unknown" }, "Unknown / dependent"),
+                            React.createElement("option", { value: "independent" }, "Independent samples"),
+                            React.createElement("option", { value: "equal" }, "Independent, equal variance")))),
+                React.createElement("button", { className: "primary", onClick: () => draw() }, "Update chart"),
+                " ",
+                React.createElement("small", null, "Use group tests only for independent observations with approximately normal errors. Keep paired or repeated measurements descriptive."))),
+        pending && React.createElement("p", null, "Rendering in R\u2026"),
+        error && React.createElement("p", { role: "alert" }, error),
+        data && React.createElement(React.Fragment, null,
+            React.createElement("img", { style: { width: '100%' }, src: 'data:image/png;base64,' + data.png, alt: data.info.title + ' · ' + data.info.y }),
+            React.createElement("div", { className: "links" }, ['png', 'pdf'].map(ext => React.createElement("a", { key: ext, download: 'EPIS-' + data.info.kind + '.' + ext, href: 'data:' + (ext === 'pdf' ? 'application/pdf' : 'image/png') + ';base64,' + data[ext] },
+                "Download ",
+                ext.toUpperCase(),
+                " \u2193"))),
+            React.createElement(ChartSummary, { info: data.info })));
+}
+function DiscoveryReport({ w, byId }) {
+    const m = w.lab;
+    if (!m)
+        return React.createElement("article", null,
+            React.createElement("b", null, "First harvest in progress"),
+            React.createElement("p", null, "The report updates automatically after each round. You can close this tab and leave the local server running."));
+    const pct = x => x == null ? '—' : (100 * x).toFixed(1) + '%', num = x => x == null ? '—' : x.toFixed(3), weights = xs => xs?.map(v => v.toFixed(2)).join(' / ');
+    const e = m.evaluation;
+    const lead = w.links.filter(l => l.round === m.round).sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+    const cite = id => React.createElement("a", { href: byId[id]?.url, target: "_blank", rel: "noreferrer" },
+        byId[id]?.title,
+        " \u2197");
+    return React.createElement("section", { className: "dwReport" },
+        React.createElement("article", null,
+            React.createElement("small", null,
+                "DIRECTOR\u2019S BRIEF\u3000/\u3000ROUND ",
+                m.round,
+                "\u3000\u00B7\u3000EXPLORATORY"),
+            lead ? React.createElement(React.Fragment, null,
+                React.createElement("h2", null, lead.why),
+                cite(lead.a),
+                "\u3000\u2194\u3000",
+                cite(lead.b),
+                React.createElement("p", null,
+                    React.createElement("b", null, "What could overturn it? "),
+                    lead.challenge)) : React.createElement("p", null, "No new source pair passed the link checks this round."),
+            m.report && React.createElement("p", null, m.report),
+            m.candidates.length > 0 && React.createElement(React.Fragment, null,
+                React.createElement("small", null, "RARE SHARED TERMS \u00B7 COMPUTED FROM THE HARVEST"),
+                m.candidates.slice(0, 2).map(x => React.createElement("p", { key: x.a + x.b },
+                    React.createElement("b", null, x.terms.join(' · ')),
+                    React.createElement("br", null),
+                    cite(x.a),
+                    "\u3000\u2194\u3000",
+                    cite(x.b))))),
+        React.createElement("article", null,
+            React.createElement("div", { className: "dwRow" },
+                React.createElement("h2", null, "How the harvest is changing"),
+                React.createElement("small", null,
+                    m.count,
+                    " records in this analysis")),
+            React.createElement("div", { className: "dwRow" },
+                React.createElement("b", null,
+                    "\u25CF Description coverage\u3000",
+                    pct(m.coverage)),
+                React.createElement("span", { style: { color: 'var(--blue)' } },
+                    "\u25B2 Catalogue entropy\u3000",
+                    pct(m.entropy))),
+            React.createElement("img", { alt: "Description coverage and normalized catalogue entropy by round", style: { width: '100%', display: 'block' }, src: 'data:image/png;base64,' + m.chart }),
+            React.createElement("small", null, "Round \u00B7 Latest 40 rounds \u00B7 Longer descriptions may still be inaccurate."),
+            React.createElement("p", null,
+                m.gain,
+                " of ",
+                m.thin,
+                " previously thin descriptions reached 80 characters. ",
+                m.delta == null ? 'One more round is needed for a trend.' : 'Catalogue diversity ' + (m.delta < 0 ? 'fell by ' : 'rose by ') + Math.abs(m.delta * 100).toFixed(1) + ' percentage points.'),
+            React.createElement("div", { className: "dwGrid" }, [['Recovery k', pct(m.k)], ['Flux J', pct(m.flux)], ['ΔH / round', num(m.delta)], ['∫ C dn', num(m.area)]].map(([a, b]) => React.createElement("div", { key: a },
+                React.createElement("small", null, a),
+                React.createElement("strong", null, b)))),
+            React.createElement("small", null, "Engineering analogy \u00B7 J = k(1 \u2212 C\u2080) per round. C\u2080 is prior description coverage. The reference equilibrium is full coverage. The integral measures coverage in round units. H is Shannon entropy across six catalogues, normalized by log(6).")),
+        m.spread && m.distribution && React.createElement("article", null,
+            React.createElement("h2", null, "Which catalogues have the thinnest descriptions?"),
+            React.createElement("img", { style: { width: '100%' }, alt: "Description lengths by catalogue, with medians, means, sample SD and outliers", src: 'data:image/png;base64,' + m.spread }),
+            React.createElement("small", null, "Lengths refer to retrieved excerpts capped at 640 characters. More text does not guarantee accuracy."),
+            React.createElement(ChartSummary, { info: m.distribution })),
+        React.createElement("article", null,
+            React.createElement("small", null, "COEFFICIENT LAB\u3000/\u3000NEXT-ROUND PREDICTIONS"),
+            React.createElement("h2", null, "Which pairs will surface together again?"),
+            React.createElement("p", null, e ? e.promoted ? 'The challenger beat both comparison scores and was adopted.' : 'The current model was retained.' : m.full ? 'Waiting for a previous forecast to test.' : 'Missing catalogue results. This round is excluded from scoring.'),
+            e && React.createElement(React.Fragment, null,
+                React.createElement("div", { className: "dwGrid" }, [['Pairs seen again', e.hits + ' / ' + e.count], ['Current model', num(e.champion)], ['Challenger', num(e.candidate)], ['Baseline', num(e.baseline)]].map(([a, b]) => React.createElement("div", { key: a },
+                    React.createElement("small", null, a),
+                    React.createElement("strong", null, b)))),
+                React.createElement("small", null, "Mean squared prediction error \u00B7 lower is better. The baseline uses the previous observed rate with smoothing, initially 0.5.")),
+            React.createElement("p", null, "Next round \u00B7 Word overlap / description coverage / different catalogues"),
+            React.createElement("div", null,
+                "Current\u3000",
+                weights(m.leader)),
+            React.createElement("div", null,
+                "Candidate\u3000",
+                weights(m.trial)),
+            React.createElement("p", null, m.rationale),
+            React.createElement("small", null, "These experimental weights predict rediscovery under this search strategy. They do not measure scientific validity, physical transport or causation.")));
+}
+function DiscoveryLog({ w, offline }) {
+    const [expanded, expand] = S(false);
+    const entries = (w.events || []).slice().reverse();
+    return React.createElement("article", { className: "dwLog", "aria-label": "Dotweaver progress" },
+        React.createElement("div", { className: "dwRow" },
+            React.createElement("h2", null, "Live progress"),
+            React.createElement("small", null,
+                offline ? 'Reconnecting…' : w.busy ? '● Live · updates every 2 seconds' : w.state === 'Scheduled' ? '◷ Waiting for next round' : w.state,
+                " \u00B7 Dotweaver only"),
+            entries.length > 5 && React.createElement("button", { "aria-expanded": expanded, onClick: () => expand(!expanded) }, expanded ? 'Latest five' : 'Show ' + entries.length + ' events')),
+        React.createElement("div", { role: "log", "aria-live": "polite", "aria-relevant": "additions", className: "dwEvents" },
+            entries.slice(0, expanded ? 400 : 5).map(e => React.createElement("div", { key: e.seq },
+                React.createElement("time", { dateTime: e.at, title: new Date(e.at).toLocaleString() }, new Date(e.at).toLocaleTimeString()),
+                React.createElement("b", null,
+                    "R",
+                    e.round,
+                    " \u00B7 ",
+                    e.who),
+                React.createElement("span", null, e.message))),
+            !entries.length && React.createElement("p", null,
+                w.phase,
+                " \u00B7 Detailed logging begins with the next activity.")),
+        w.next && React.createElement("small", null,
+            "Next check \u00B7 ",
+            new Date(w.next).toLocaleString()));
+}
+function Discovery({ account, title }) {
+    const [brief, prepare] = S(null), [offline, disconnected] = S(false);
+    async function importPrompt(file) {
+        if (!file)
+            return;
+        wait(true);
+        warn('');
+        prepare(null);
+        setSeed('');
+        try {
+            if (file.size > 240000)
+                throw Error('Choose a Dotweaver TXT under 240 KB.');
+            const b = await rosterRequest('weavePreview', { text: new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) });
+            prepare(b);
+            setSeed(b.prompt);
+        }
+        catch (e) {
+            warn(e.message);
+        }
+        finally {
+            wait(false);
+        }
+    }
+    const [loop, continuous] = S(true), [interval, pace] = S(60);
+    const [list, setList] = S([]), [key, choose] = S(localStorage.dwLast || ''), [w, setRun] = S(null), [seed, setSeed] = S(''), [rounds, depth] = S(6), [error, warn] = S(''), [pending, wait] = S(false), [focus, zoom] = S(''), [view, show] = S('Connections'), [filter, match] = S(''), [order, sort] = S('Bridges first');
+    function select(k) { prepare(null); localStorage.dwLast = k; choose(k); setRun(null); zoom(''); match(''); show('Connections'); warn(''); }
+    E(() => {
+        let live = true, t;
+        async function poll() {
+            try {
+                const r = await fetch('/discovery');
+                if (!r.ok)
+                    throw Error();
+                const all = await r.json();
+                if (!live)
+                    return;
+                setList(all);
+                if (key && !all.some(x => x.id === key)) {
+                    select('');
+                    return;
+                }
+                if (key) {
+                    const res = await fetch('/discovery/' + key);
+                    if (!res.ok)
+                        throw Error();
+                    const item = await res.json();
+                    if (live)
+                        setRun(item);
+                }
+                if (live)
+                    disconnected(false);
+            }
+            catch {
+                if (live)
+                    disconnected(true);
+            }
+            if (live)
+                t = setTimeout(poll, allRunning() ? 2000 : 5500);
+        }
+        function allRunning() { return !!key || list.some(v => v.state === 'Running'); }
+        poll();
+        return () => { live = false; clearTimeout(t); };
+    }, [key, pending]);
+    async function act(op) {
+        wait(true);
+        warn('');
+        try {
+            const x = await rosterRequest(op, { id: key, seed, brief: brief ? { ...brief, prompt: seed } : null, rounds, loop, interval, approve: op === 'weaveStart' });
+            if (x.deleted) {
+                select('');
+                setSeed('');
+            }
+            else {
+                if (key !== x.id)
+                    select(x.id);
+                setRun(x);
+            }
+        }
+        catch (e) {
+            warn(e.message);
+        }
+        finally {
+            wait(false);
+        }
+    }
+    function branch(text) { select(''); setSeed(text.slice(0, 400)); }
+    const active = list.find(x => x.state === 'Running' || x.state === 'Scheduled');
+    const roles = ['Archivist', 'Pattern hunter', 'Outsider', 'Contrarian'];
+    const purposes = ['Find forgotten precursors', 'Spot repeated structures', 'Borrow from distant fields', 'Test rival explanations'];
+    const sources = w?.sources || [], links = w?.links || [], byId = Object.fromEntries(sources.map(s => [s.id, s]));
+    const counts = {};
+    for (const l of links) {
+        counts[l.a] = (counts[l.a] || 0) + 1;
+        counts[l.b] = (counts[l.b] || 0) + 1;
+    }
+    const degree = k => counts[k] || 0;
+    const nodes = sources.filter(s => degree(s.id)).sort((a, b) => degree(b.id) - degree(a.id)).slice(0, 20);
+    const xy = Object.fromEntries(nodes.map((s, i) => { const a = 2 * Math.PI * i / nodes.length; return [s.id, [300 + 226 * Math.cos(a), 144 + 112 * Math.sin(a)]]; }));
+    const visible = links.filter(l => (!focus || [l.a, l.b].includes(focus)) && (!filter || [l.why, l.kind, l.challenge, l.by, byId[l.a].title, byId[l.b].title].join(' ').toLowerCase().includes(filter.toLowerCase()))).sort((a, b) => order === 'Newest' ? b.round - a.round : Number(b.cross) - Number(a.cross) || b.round - a.round);
+    function source(s) { return React.createElement("a", { href: s.url, target: "_blank", rel: "noreferrer" },
+        s.id,
+        " \u00B7 ",
+        s.title,
+        " \u2197"); }
+    function download() {
+        const body = ['# ' + w.seed, ...(w.lab ? [w.lab.report, 'Round ' + w.lab.round + ' · Description coverage ' + w.lab.coverage + ' · normalized catalogue entropy ' + w.lab.entropy, 'Experimental rediscovery weights (overlap, description coverage, different catalogues) ' + w.lab.leader.join(', '), 'Next candidate ' + w.lab.trial.join(', '), w.lab.rationale, 'Last forecast test ' + JSON.stringify(w.lab.evaluation), ...w.lab.candidates.map(c => c.a + ' ↔ ' + c.b + ' · shared terms ' + c.terms.join(', '))] : []), 'Dotweaver • Exploratory leads from catalogue metadata. Verify against originals.', ...links.map(l => ['## ' + l.kind + ' · ' + l.a + ' ↔ ' + l.b, l.why, 'Challenge — ' + l.challenge, 'Next search — ' + l.next].join('\n\n')), '## Sources', ...sources.map(s => s.id + ' · ' + s.shelf + ' · ' + s.title + '\n' + s.url + '\n' + s.excerpt), '## Assignments', ...w.waves.flatMap(v => v.jobs.map(j => v.n + ' · ' + j.role + ' · ' + j.shelf + ' · ' + j.query + ' · ' + j.state)), '## Discovery progress (latest 400 events)', ...(w.events || []).map(e => e.at + ' · Round ' + e.round + ' · ' + e.who + ' · ' + e.message)].join('\n\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([body], { type: 'text/markdown' }));
+        a.download = 'Dotweaver-' + w.id.slice(0, 8) + '.md';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    return React.createElement("main", { className: "dw" },
+        React.createElement("div", null,
+            React.createElement("div", { className: "dwRow dwWelcome" },
+                React.createElement("div", null,
+                    React.createElement("small", null, "DISCOVERY MODE\u3000/\u3000EPIS-ALE-42"),
+                    React.createElement("h1", null, "Dotweaver"),
+                    React.createElement("p", { className: "dwIntro" }, "Pick two things. Let the team find the missing link.")),
+                React.createElement("div", { className: "dwRow" },
+                    React.createElement("select", { "aria-label": "Discovery history", value: key, onChange: e => select(e.target.value) },
+                        React.createElement("option", { value: "" }, "New discovery"),
+                        list.map(x => React.createElement("option", { key: x.id, value: x.id },
+                            x.state,
+                            " \u00B7 ",
+                            x.seed.slice(0, 58)))),
+                    key && React.createElement("button", { onClick: () => branch('') }, "\uFF0B New"))),
+            error && React.createElement("p", { role: "alert" }, error),
+            offline && React.createElement("p", { role: "status" }, "Reconnecting to the local discovery server\u2026"),
+            React.createElement("details", null,
+                React.createElement("summary", null, "Statistical charts \u00B7 CSV, distributions and candlesticks"),
+                React.createElement(PlotPanel, null)),
+            !key ? React.createElement(React.Fragment, null,
+                React.createElement("p", null, "Start with a question or bring a prompt from a chat."),
+                React.createElement("article", null,
+                    React.createElement("div", { className: "dwRow dwImport" },
+                        React.createElement("div", null,
+                            React.createElement("b", null, "chattoresearch \u00B7 Dotweaver TXT"),
+                            React.createElement("small", null, "Loads the prompt and four scout briefs. Start once below.")),
+                        React.createElement("label", { className: "dwPicker" },
+                            "\u2191 Import Dotweaver TXT",
+                            React.createElement("input", { "aria-label": "Import Dotweaver TXT", type: "file", disabled: pending, accept: ".txt,text/plain", onChange: e => { const f = e.target.files?.[0]; e.target.value = ''; importPrompt(f); } }))),
+                    brief && React.createElement("div", { className: "dwImport" },
+                        React.createElement("b", null, "Ready \u00B7 Four scout briefs loaded"),
+                        React.createElement("p", null, brief.focus),
+                        React.createElement("details", null,
+                            React.createElement("summary", null, "Scout assignments"),
+                            Object.values(brief.lenses).map((v, i) => React.createElement("p", { key: i },
+                                React.createElement("b", null, roles[i]),
+                                " \u00B7 ",
+                                String(v)))),
+                        React.createElement("button", { disabled: pending, onClick: () => { prepare(null); setSeed(''); } }, "Clear import")),
+                    React.createElement("div", { className: "row" },
+                        React.createElement("button", { "aria-pressed": loop, className: loop ? 'active' : '', onClick: () => continuous(true) }, "\u21BB Continuous"),
+                        React.createElement("button", { "aria-pressed": !loop, className: !loop ? 'active' : '', onClick: () => continuous(false) }, "Fixed rounds")),
+                    loop && React.createElement("p", null, "The team keeps looking for connections, checks earlier guesses and updates the charts. Close this tab if you like. Leave the local server on. Pause whenever you want."),
+                    React.createElement("label", null,
+                        "What should the team connect?",
+                        React.createElement("textarea", { rows: 3, disabled: pending, maxLength: 400, value: seed, onChange: e => setSeed(e.target.value), placeholder: "What connects railway timetables, bird migration and the invention of time zones?" })),
+                    React.createElement("div", { className: "dwRow" },
+                        React.createElement("div", { hidden: !!brief || pending },
+                            title && React.createElement("button", { onClick: () => setSeed(title.slice(0, 400)) }, "Use study title"),
+                            " ",
+                            React.createElement("button", { onClick: () => setSeed('What connects medieval water clocks, weaving looms and the first programmable machines?') }, "Try an example")),
+                        " ",
+                        loop && React.createElement("label", null,
+                            "After each round",
+                            React.createElement("select", { value: interval, onChange: e => pace(Number(e.target.value)) }, [15, 30, 60, 180, 360].map(t => React.createElement("option", { key: t, value: t },
+                                "Wait ",
+                                t,
+                                " minutes")))),
+                        React.createElement("label", null,
+                            loop ? 'Sets of 6 calls per day' : 'Search rounds',
+                            " ",
+                            React.createElement("input", { type: "number", min: "1", max: "30", value: rounds || '', onChange: e => depth(Number(e.target.value)) }))),
+                    React.createElement("p", null, "Each round uses a director, up to four scouts and a synthesis call. Search terms go to public sites. ChatGPT receives your topic and the records the team finds. Use public topics only."),
+                    React.createElement("div", { className: "dwRow" },
+                        React.createElement("button", { className: "primary", disabled: offline || pending || !!active || !seed.trim() || !Number.isInteger(rounds) || rounds < 1 || rounds > 30 || account.state !== 'Connected', onClick: () => act('weaveStart') },
+                            loop ? 'Start continuous · up to ' : 'Launch · up to ',
+                            rounds * 6,
+                            " calls",
+                            loop ? ' / 24 h' : '',
+                            " \u2192"),
+                        React.createElement("small", null,
+                            loop ? 'Recurring allowance until paused' : '1–30 rounds',
+                            " \u00B7 Account limits apply \u00B7 No academic calls reserved")),
+                    account.state !== 'Connected' && React.createElement("p", null, "Connect ChatGPT in the top bar to launch."),
+                    active && React.createElement("button", { onClick: () => select(active.id) }, "Open running discovery \u2192")),
+                React.createElement("section", { className: "dwFlow" },
+                    React.createElement("div", null,
+                        React.createElement("b", null, "01\u3000Dotweaver \u00B7 CEO"),
+                        React.createElement("p", null, "Chooses four search angles, assigns catalogues and redirects the next round.")),
+                    React.createElement("div", { className: "dwGrid" }, roles.map((v, i) => React.createElement("article", { key: v },
+                        React.createElement("b", null, v),
+                        React.createElement("div", null, purposes[i])))),
+                    React.createElement("div", null,
+                        React.createElement("b", null, "02\u3000Connect and challenge"),
+                        React.createElement("p", null, "Compare records, trace surprising links and ask what might disprove them. Feed the strongest leads into the next round."),
+                        loop && React.createElement(React.Fragment, null,
+                            React.createElement("b", null, "03\u3000Model and refine"),
+                            React.createElement("p", null, "Test transport analogies, entropy and changes over time. Compare new coefficients with the next harvest and automatically update the live report.")))),
+                React.createElement("small", null, "OPEN LIBRARY\u3000 /\u3000 CROSSREF\u3000 /\u3000 WIKIPEDIA\u3000 /\u3000 ZENODO\u3000 /\u3000 INTERNET ARCHIVE\u3000 /\u3000 EUROPE PMC")) : !w ? React.createElement("p", null, "Opening discovery\u2026") : React.createElement(React.Fragment, null,
+                React.createElement("h2", null, w.seed),
+                React.createElement("div", { className: "dwRow" },
+                    React.createElement("b", null,
+                        w.state,
+                        " \u00B7 ",
+                        w.phase),
+                    React.createElement("div", null,
+                        w.busy || w.state === 'Scheduled' ? React.createElement("button", { disabled: pending, onClick: () => act('weavePause') }, w.busy ? 'Pause after batch' : 'Pause loop') : w.state === 'Paused' ? React.createElement("button", { disabled: pending, onClick: () => act('weaveResume') }, "Resume") : null,
+                        " ",
+                        React.createElement("button", { onClick: download }, "Export notes \u2193"),
+                        " ",
+                        !w.busy && w.state !== 'Scheduled' && React.createElement("button", { disabled: pending, onClick: () => confirm('Permanently delete this discovery and all its saved records?') && act('weaveDelete') }, "Delete"))),
+                React.createElement(DiscoveryLog, { key: w.id, w: w, offline: offline }),
+                React.createElement("div", { className: "dwGrid" }, [['Rounds complete', w.loop ? w.done : w.done + ' / ' + w.rounds], ['Records', sources.length], ['Connections', links.length], [w.loop ? 'Calls · rolling 24 h' : 'Call slots', (w.loop ? w.used : w.calls) + ' / ' + w.rounds * 6]].map(([label, v]) => React.createElement("article", { key: label },
+                    React.createElement("small", null, label),
+                    React.createElement("strong", null, v)))),
+                w.loop && React.createElement(React.Fragment, null,
+                    w.next && React.createElement("p", null,
+                        "Next check \u00B7 ",
+                        new Date(w.next).toLocaleString(),
+                        " \u00B7 ",
+                        w.interval,
+                        " min between rounds \u00B7 ",
+                        account.state === 'Connected' ? 'Server runs without this tab.' : 'Waiting for ChatGPT sign-in.'),
+                    React.createElement(DiscoveryReport, { w: w, byId: byId })),
+                React.createElement("p", null, "Exploratory leads from titles, catalogue descriptions and snippets. A link suggests a question, not proof of causation."),
+                w.ledger.some(r => ['Uncertain', 'Unreadable', 'Rejected'].includes(r.state)) && React.createElement("p", { role: "alert" }, w.loop ? 'Automatic recovery skips uncertain responses and retries confirmed rejections.' : 'Resume skips uncertain and unreadable calls. Confirmed rejections can be retried.'),
+                React.createElement("div", { className: "row" }, ['Connections', 'Records', 'Dispatch'].map(v => React.createElement("button", { key: v, "aria-pressed": v === view, className: v === view ? 'active' : '', onClick: () => show(v) }, v))),
+                view === 'Dispatch' ? React.createElement(React.Fragment, null,
+                    w.waves.slice().reverse().map(v => React.createElement("article", { key: v.n },
+                        React.createElement("h2", null,
+                            "Round ",
+                            v.n),
+                        v.jobs.map(j => React.createElement("p", { key: j.role },
+                            React.createElement("b", null,
+                                j.role,
+                                " \u2192 ",
+                                j.shelf),
+                            " \u00B7 ",
+                            j.state,
+                            " ",
+                            j.error,
+                            " ",
+                            j.ids?.join(' '),
+                            React.createElement("br", null),
+                            j.query,
+                            React.createElement("br", null),
+                            React.createElement("small", null, j.reason))))),
+                    React.createElement("details", null,
+                        React.createElement("summary", null, "Call history"),
+                        w.ledger.map(r => React.createElement("p", { key: r.key },
+                            r.key,
+                            " \u00B7 ",
+                            r.state,
+                            " \u00B7 ",
+                            new Date(r.at).toLocaleString())))) : view === 'Records' ? React.createElement(React.Fragment, null,
+                    !sources.length && React.createElement("p", null, "No records yet. See Dispatch for searches."),
+                    sources.map(s => React.createElement("article", { key: s.id },
+                        React.createElement("small", null,
+                            s.shelf,
+                            " \u00B7 Round ",
+                            s.round),
+                        source(s),
+                        React.createElement("p", null, s.excerpt),
+                        degree(s.id) > 0 && React.createElement("button", { onClick: () => { zoom(s.id); show('Connections'); match(''); } },
+                            "View ",
+                            degree(s.id),
+                            " connections")))) : !links.length ? React.createElement("article", null,
+                    w.busy ? 'Looking for connections…' : 'No usable links. Inspect the records or try another angle.',
+                    " ",
+                    React.createElement("button", { onClick: () => show('Dispatch') }, "View dispatch \u2192")) : React.createElement(React.Fragment, null,
+                    React.createElement("article", null,
+                        React.createElement("small", null,
+                            "CONNECTION MAP \u00B7 ",
+                            nodes.length,
+                            " MOST CONNECTED RECORDS \u00B7 SELECT A DOT TO FILTER"),
+                        React.createElement("svg", { viewBox: "0 0 600 290", className: "dwMap", "aria-label": "Record connections" },
+                            links.filter(l => xy[l.a] && xy[l.b]).map(l => React.createElement("line", { key: l.pair, x1: xy[l.a][0], y1: xy[l.a][1], x2: xy[l.b][0], y2: xy[l.b][1], stroke: l.cross ? 'var(--orange)' : 'var(--blue)', opacity: focus && !([l.a, l.b].includes(focus)) ? .08 : .65 })),
+                            nodes.map(s => React.createElement("g", { key: s.id, role: "button", tabIndex: 0, "aria-label": s.title, transform: 'translate(' + xy[s.id].join(' ') + ')', onClick: () => zoom(focus === s.id ? '' : s.id), onKeyDown: e => { if (e.key === 'Enter')
+                                    zoom(focus === s.id ? '' : s.id); } },
+                                React.createElement("title", null, s.title),
+                                React.createElement("circle", { r: "15", fill: s.id === focus ? 'var(--orange)' : 'var(--panel)', stroke: "var(--blue)" }),
+                                React.createElement("text", { textAnchor: "middle", y: "4", fontSize: "11", fill: s.id === focus ? 'var(--bg)' : 'var(--fg)' }, s.id)))),
+                        React.createElement("small", null, "Orange connects catalogues \u00B7 Blue stays within one catalogue"),
+                        focus && React.createElement("button", { onClick: () => zoom('') },
+                            "\u00D7 ",
+                            byId[focus]?.title)),
+                    React.createElement("div", { className: "dwRow" },
+                        React.createElement("input", { "aria-label": "Filter links", placeholder: "Filter links\u2026", value: filter, onChange: e => match(e.target.value) }),
+                        React.createElement("small", null,
+                            visible.length,
+                            " links"),
+                        React.createElement("select", { "aria-label": "Order connections", value: order, onChange: e => sort(e.target.value) },
+                            React.createElement("option", null, "Bridges first"),
+                            React.createElement("option", null, "Newest"))),
+                    visible.map(l => React.createElement("article", { key: l.pair },
+                        React.createElement("small", null,
+                            l.kind,
+                            " \u00B7 ",
+                            l.by,
+                            " \u00B7 Round ",
+                            l.round,
+                            l.cross ? ' · Cross-catalogue' : ''),
+                        React.createElement("h2", null, l.why),
+                        React.createElement("div", null,
+                            source(byId[l.a]),
+                            "\u3000\u2194\u3000",
+                            source(byId[l.b])),
+                        React.createElement("p", null,
+                            React.createElement("b", null, "Challenge\u3000"),
+                            l.challenge),
+                        l.next && React.createElement("button", { onClick: () => branch(l.next) },
+                            "Explore \u2192 ",
+                            l.next)))))));
+}
+function ModelPanel({ connected, closeAccount }) {
+    const ref = React.useRef(null), [state, set] = S(null), [draft, edit] = S(null), [busy, wait] = S(false), [error, warn] = S(''), [tab, group] = S('Dotweaver');
+    const effort = e => ({ none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' })[e] || e;
+    const names = ['Provider default', 'Economy', 'Balanced', 'Deep Research', 'Maximum Intelligence'];
+    const descriptions = ['Use the account default without model overrides.', 'Low reasoning when supported.', 'Scale reasoning with the role, from routine lookup to synthesis.', 'Prioritize modelling, strategy and critical review.', 'Highest supported reasoning for each selected model.'];
+    async function refresh(force = false) {
+        wait(true);
+        warn('');
+        try {
+            const res = await fetch('/models' + (force ? '?refresh=1' : '')), v = await res.json();
+            if (!res.ok)
+                throw Error(v.error);
+            set(v);
+            edit(v.policy);
+            warn(v.error || '');
+        }
+        catch (e) {
+            warn(e.message);
+        }
+        finally {
+            wait(false);
+        }
+    }
+    E(() => { refresh(); }, [connected]);
+    const models = state?.models || [], base = models.find(m => m.default) || models[0], saved = state?.policy;
+    const label = saved?.model || base?.id || 'Auto';
+    const active = draft && draft.preset !== names[0];
+    function pick(preset) {
+        edit({ ...draft, preset, model: preset === names[0] ? '' : draft.model || base?.id, overrides: {} });
+    }
+    function roleRow([id, name]) {
+        const specific = draft.overrides[id], model = specific?.model || draft.model;
+        const m = models.find(v => v.id === model), choice = specific?.effort || state.suggestions[model]?.[draft.preset]?.[id];
+        function change(value) {
+            const overrides = { ...draft.overrides };
+            if (value)
+                overrides[id] = value;
+            else
+                delete overrides[id];
+            edit({ ...draft, overrides });
+        }
+        return React.createElement("div", { key: id, className: "mpRole" },
+            React.createElement("b", null, name),
+            React.createElement("select", { "aria-label": name + ' model', value: model, onChange: e => { const model = e.target.value; change({ model, effort: state.suggestions[model][draft.preset][id] }); } },
+                !m && React.createElement("option", { value: model }, "Unavailable"),
+                models.map(v => React.createElement("option", { key: v.id, value: v.id }, v.name))),
+            React.createElement("select", { "aria-label": name + ' reasoning', value: choice || '', onChange: e => change({ model, effort: e.target.value }) },
+                !m?.efforts.includes(choice) && React.createElement("option", { value: choice || '' }, "Unavailable"),
+                m?.efforts.map(e => React.createElement("option", { key: e, value: e }, effort(e)))),
+            React.createElement("button", { disabled: !specific, title: "Restore preset for this role", "aria-label": 'Reset ' + name, onClick: () => change(null) }, "\u21BA"));
+    }
+    async function save() {
+        wait(true);
+        warn('');
+        try {
+            const v = await rosterRequest('setModels', draft);
+            set({ ...state, policy: v });
+            edit(v);
+            ref.current.close();
+        }
+        catch (e) {
+            warn(e.message);
+        }
+        finally {
+            wait(false);
+        }
+    }
+    const custom = Object.keys(saved?.overrides || {}).length;
+    return React.createElement(React.Fragment, null,
+        React.createElement("button", { className: "mpTrigger", "aria-haspopup": "dialog", title: label + ' · ' + (saved?.preset || 'Models'), onClick: () => { closeAccount(false); ref.current.showModal(); refresh(); } },
+            "Models \u25BE ",
+            React.createElement("small", null, saved?.model ? (saved.preset === 'Maximum Intelligence' ? 'Maximum' : saved.preset) + (custom ? ' +' + custom : '') : base ? base.name + ' · ' + effort(base.normal) : 'Auto')),
+        React.createElement("dialog", { className: "mp", ref: ref, "aria-label": "ChatGPT model settings" },
+            React.createElement("div", { className: "mpHead" },
+                React.createElement("strong", null, "ChatGPT models"),
+                React.createElement("button", { disabled: busy, onClick: () => refresh(true) }, "Refresh list"),
+                React.createElement("button", { "aria-label": "Close model settings", onClick: () => ref.current.close() }, "\u00D7")),
+            React.createElement("div", { className: "mpBody" },
+                error && React.createElement("p", { role: "alert" }, error),
+                busy && React.createElement("p", { role: "status" }, "Checking available models\u2026"),
+                draft && React.createElement("fieldset", { disabled: busy },
+                    React.createElement("small", null,
+                        "Account default \u00B7 ",
+                        base ? base.name + ' / ' + effort(base.normal) : 'Unavailable'),
+                    React.createElement("div", { className: "mpPresets" }, names.map((v, i) => React.createElement("button", { key: v, className: draft.preset === v ? 'active' : '', "aria-pressed": draft.preset === v, disabled: i > 0 && !models.length, onClick: () => pick(v) }, v))),
+                    React.createElement("p", null, descriptions[names.indexOf(draft.preset)]),
+                    active && React.createElement(React.Fragment, null,
+                        React.createElement("label", null,
+                            "Team model",
+                            React.createElement("select", { "aria-label": "Team model", value: draft.model, onChange: e => edit({ ...draft, model: e.target.value, overrides: {} }) },
+                                !models.some(v => v.id === draft.model) && React.createElement("option", { value: draft.model }, "Unavailable"),
+                                models.map(v => React.createElement("option", { key: v.id, value: v.id }, v.name)))),
+                        React.createElement("small", null, "Changing the preset or team model resets individual overrides."),
+                        React.createElement("div", { className: "mpPresets" }, ['Dotweaver', 'Academic', 'Social'].map(v => React.createElement("button", { key: v, className: tab === v ? 'active' : '', onClick: () => group(v) }, v))),
+                        state.roles.filter(v => v[2] === tab).map(roleRow)),
+                    React.createElement("p", null, "Applies to future ChatGPT calls across this app, including scheduled discoveries. Higher reasoning may use more allowance and take longer. Local models, R and call limits stay unchanged."))),
+            React.createElement("div", { className: "mpHead" },
+                React.createElement("small", null, "Independent of desktop preferences"),
+                React.createElement("button", { className: "primary", disabled: !draft || busy || (active && !models.length), onClick: save }, "Apply settings"))));
+}
 function Studio() {
-    const [db, set] = S({ projects: [], events: [] }), [pid, select] = pref('project', ''), [tab, goto] = S(42), [draft, edit] = S(null), [msg, notify] = S(''), [csv, upload] = S(''), [idx, pick] = S(0), [q, type] = S(''), [theme, toggle] = pref('theme', 'dark'), [size, resize] = pref('size', '14'), [pin, fold] = S(innerWidth > 900), [right, show] = S(innerWidth > 1150), [lang, terms] = pref('roles', 'Game'), [busy, wait] = S(false);
+    const [workspace, switchMode] = S('Dotweaver'), discovering = workspace === 'Dotweaver';
+    const [db, set] = S({ projects: [], events: [] }), [pid, select] = pref('project', ''), [tab, goto] = S(0), [draft, edit] = S(null), [msg, notify] = S(''), [csv, upload] = S(''), [idx, pick] = S(0), [q, type] = S(''), [theme, toggle] = pref('theme', 'dark'), [size, resize] = pref('size', '14'), [pin, fold] = S(innerWidth > 900), [right, show] = S(false), [lang, terms] = pref('roles', 'Game'), [busy, wait] = S(false);
     const [roomOpen, visit] = S(false);
     const [snapshot, inspect] = S(null);
     const [loadedBuild, rememberBuild] = S('');
@@ -684,6 +1285,10 @@ function Studio() {
                 goto(9);
                 show(true);
             }
+            if (op === 'refreshReport') {
+                goto(11);
+                notify('PDF updated from your saved data. The earlier version is in Research archive.');
+            }
         }
         catch (e) {
             notify(e.message);
@@ -718,9 +1323,11 @@ function Studio() {
             t.name),
         React.createElement("small", null, lang === 'Game' ? positions[i] : t.role))));
     const feed = () => React.createElement(React.Fragment, null,
-        p.notes.slice().reverse().map((n, i) => React.createElement("article", { key: i },
-            React.createElement("b", null, n.who),
-            React.createElement("small", null, new Date(n.time).toLocaleString()),
+        p.notes.slice().reverse().map((n, i) => React.createElement("details", { key: i },
+            React.createElement("summary", null,
+                n.who,
+                " \u00B7 ",
+                new Date(n.time).toLocaleString()),
             React.createElement("p", null, n.text))),
         !p.notes.length && React.createElement("p", null, "Activity appears after your first action."));
     const f = p?.flow, finalTask = f?.tasks.at(-1), draftReady = !!(!running && p?.autoLaunch && p.output && f && f.closed !== 'CANCELLED' && finalTask?.key === 'report' && ['COMPLETED', 'REVIEW_REQUIRED'].includes(finalTask.status) && finalTask.output?.artifact === p.output && f.tasks.slice(0, -1).every(t => t.status === 'COMPLETED')), active = f && !f.closed && !draftReady;
@@ -813,13 +1420,19 @@ function Studio() {
     const sourceLeads = f?.literature?.items || p?.matches || [];
     const acquired = f?.acquisition?.documents || [], matched = (p?.evidence || []).filter(v => v.machineMatched && v.relation !== 'Withdrawn');
     const evidenceGap = !!(p?.results?.register && !checkedEvidence && method !== 'Theoretical');
-    const reportAvailable = !!(saved?.output && !running);
+    const reportAvailable = !!(saved?.output && !running && !active);
     const savedReportUrl = reportAvailable ? '/files/' + saved.output + '/manuscript.pdf' : '';
+    const readerUrl = saved?.quickRead ? '/files/' + saved.output + '/quick-read.pdf' : savedReportUrl;
+    const fullLabel = saved?.proposal?.original ? 'Full PDF + original plan' : 'Full PDF';
     const reportDownload = () => reportAvailable ? React.createElement("section", { className: "activityReport", "aria-label": "Research report" },
         React.createElement("b", null, saved?.results?.register && !checkedEvidence && saved.method !== 'Theoretical' ? 'Evidence-limited draft' : 'Research report ready'),
-        React.createElement("a", { className: "reportDownload", href: savedReportUrl, download: "manuscript.pdf" }, "Download PDF \u2193"),
+        React.createElement("a", { className: "reportDownload", href: readerUrl, download: saved.quickRead ? "quick-read.pdf" : "manuscript.pdf" },
+            saved.quickRead ? "Quick read" : "Download PDF",
+            " \u2193"),
         React.createElement("div", { className: "reportLinks" },
-            React.createElement("a", { href: savedReportUrl, target: "_blank", rel: "noreferrer" }, "Open PDF"),
+            React.createElement("a", { href: savedReportUrl, target: "_blank", rel: "noreferrer" },
+                fullLabel,
+                " \u2197"),
             React.createElement("a", { href: '/files/' + saved.output + '/reproduce.zip', download: "reproduce.zip" }, "R archive \u2193")),
         saved.results?.methodResults && React.createElement("div", { className: "reportLinks" },
             React.createElement("a", { href: '/files/' + saved.output + '/manuscript-dependencies.json', download: true }, "Claim trace \u2193"),
@@ -831,21 +1444,39 @@ function Studio() {
             " \u00B7 ",
             saved.publication.quarto === 'Rendered' ? React.createElement("a", { href: '/files/' + saved.output + '/publication.pdf', download: true }, "Quarto PDF \u2193") : 'Quarto / LaTeX not ready'),
         draft && React.createElement("small", null, "Saved revision only \u00B7 unsaved edits are not included.")) : null;
-    const reportReady = () => draftReady ? React.createElement("article", { className: "finishedReport" },
-        React.createElement("b", null, evidenceGap ? "Evidence-limited report ready" : "Research draft ready"),
-        React.createElement("p", null,
-            "All workflow tasks finished. ",
-            React.createElement("button", { className: "inlineAction", onClick: () => show(true) }, "View report in Activity \u2192")),
-        evidenceGap && React.createElement("div", { className: "evidenceNotice" },
-            React.createElement("b", null, "Evidence limitation - not a task for you"),
-            React.createElement("p", null,
-                sourceLeads.length,
-                " literature leads, ",
-                acquired.length,
-                " retrieved source documents, ",
-                matched.length,
-                " R-matched quotations; no director-checked claims. The document is provisional. No registry entry is required to download it."),
-            React.createElement("button", { onClick: () => nav(7) }, "View evidence status"))) : null;
+    const reportReady = () => reportAvailable ? React.createElement("article", { className: "readerCard" },
+        React.createElement("small", null, saved.results?.synthetic ? 'SIMULATED DATA　/　PRACTICE ONLY' : evidenceGap ? 'OPEN QUESTION' : 'YOUR REPORT'),
+        React.createElement("h2", null, saved.readerBrief?.question || saved.title),
+        React.createElement("p", { className: "readerAnswer" }, saved.results?.synthetic ? 'We still don’t know. The numbers came from a simulation. They can show how the chart works, but they can’t answer this question.' : evidenceGap ? 'There isn’t enough checked evidence to answer this yet.' : saved.readerBrief?.explanation || 'Read the short version first. The details are in the PDF.'),
+        saved.readerBrief?.example && React.createElement("div", { className: "readerTry" },
+            React.createElement("b", null, "Picture this"),
+            React.createElement("p", null, saved.readerBrief.example),
+            saved.results?.synthetic && React.createElement("p", null, saved.readerBrief.explanation)),
+        React.createElement("div", { className: "readerCounts" },
+            React.createElement("div", null,
+                React.createElement("strong", null, sourceLeads.length),
+                " search results"),
+            React.createElement("div", null,
+                React.createElement("strong", null, acquired.length),
+                " documents retrieved"),
+            React.createElement("div", null,
+                React.createElement("strong", null, checkedEvidence),
+                " claims checked by you")),
+        saved.readerBrief?.next && React.createElement("p", null,
+            React.createElement("b", null, "What would help?"),
+            " ",
+            saved.readerBrief.next),
+        React.createElement("div", { className: "row" },
+            React.createElement("a", { className: "readerOpen", href: readerUrl, target: "_blank", rel: "noreferrer" },
+                saved.quickRead ? 'Quick read' : 'Open PDF',
+                " \u2197"),
+            saved.quickRead && React.createElement("a", { href: readerUrl, download: "quick-read.pdf" }, "Save short PDF \u2193"),
+            React.createElement("a", { href: savedReportUrl, download: "report.pdf" },
+                fullLabel,
+                " \u2193"),
+            tab !== 11 && React.createElement("button", { onClick: () => nav(11) }, "Report options"),
+            tab !== 7 && React.createElement("button", { onClick: () => nav(7) }, "See the sources")),
+        draft && React.createElement("small", null, "Showing the last saved version.")) : null;
     const sourceAccessIssue = !!p && (internet || (method !== 'Quantitative' && method !== 'Theoretical')) && (p.team[3].access?.sources === false || p.team[4].access?.notes === false || (method !== 'Quantitative' && p.team[0].access?.sources === false));
     const issues = [];
     if (p && !f && !running) {
@@ -886,7 +1517,7 @@ function Studio() {
         }
     });
     E(() => { if (draftReady)
-        show(true); }, [draftReady, p?.id]);
+        show(false); }, [draftReady, p?.id]);
     const run = () => {
         const limits = issues.some(x => x.text === 'Check research budget');
         const dataIssue = needsData || missingColumns;
@@ -899,7 +1530,7 @@ function Studio() {
                 React.createElement("p", { className: "launchCaption" },
                     "Autonomous \u00B7 6 agents \u00B7 ",
                     maxCalls > 9 ? '9–' + maxCalls : '9',
-                    " model calls \u00B7 2 R stages \u00B7 academic PDF"),
+                    " model calls \u00B7 2 data checks \u00B7 illustrated PDF"),
                 React.createElement("small", null,
                     setup ? 'Complete the items below to start.' : 'One click saves your proposal and runs the entire workflow.',
                     " Up to ",
@@ -957,7 +1588,7 @@ function Studio() {
                     maxCalls > 9 ? '9–' + maxCalls : '9',
                     " model calls \u00B7 2 R stages"),
                 React.createElement("p", null,
-                    "Up to two tasks run together. The agents complete independent review and produce a provisional PDF; final scientific approval is not assumed. Estimated reservation \u00B7 ",
+                    "Up to two tasks run together. The team checks each other\u2019s work. The PDF shows what it found and what\u2019s still unclear. Estimated reservation \u00B7 ",
                     (p.rate || 0) * maxCalls,
                     " cents at your configured rate."),
                 db.graph?.map(([k, i, deps, label]) => React.createElement("div", { key: k, className: "taskRow" },
@@ -971,20 +1602,17 @@ function Studio() {
                     React.createElement("small", null,
                         "Requires ",
                         deps.join(' + ') || 'objective')))),
-            f?.selection && React.createElement("article", null,
-                React.createElement("b", null,
-                    "Curator selection \u00B7 ",
-                    f.selection.file),
+            f?.selection && React.createElement("details", null,
+                React.createElement("summary", null, f.selection.synthetic ? "Where the practice numbers came from" : "Which data the team chose"),
+                React.createElement("b", null, f.selection.file),
                 React.createElement("p", null, f.selection.reason),
                 React.createElement("p", null,
                     f.selection.x,
                     " \u2192 ",
                     f.selection.y),
                 !f.selection.synthetic && React.createElement("a", { href: f.selection.link || 'https://zenodo.org/records/' + f.selection.id, target: "_blank", rel: "noreferrer" }, "View source")),
-            f && React.createElement("section", { className: "workflow" },
-                React.createElement("h2", null,
-                    "Workflow \u00B7 ",
-                    draftReady ? 'Finished' : p.status),
+            f && React.createElement("details", { className: "workflow", open: !draftReady },
+                React.createElement("summary", null, draftReady ? 'Behind the scenes · completed steps' : 'Team progress · ' + p.status),
                 React.createElement("p", { "aria-live": "polite" },
                     f.tasks.filter(t => t.status === 'COMPLETED' || (draftReady && t.key === 'report')).length,
                     " / ",
@@ -998,7 +1626,7 @@ function Studio() {
                     " / ",
                     p.ceiling || 0,
                     " cents reserved"),
-                draftReady ? React.createElement("p", null, "Execution complete. The report is available in Activity; source verification and scientific approval are separate.") : f.closed && React.createElement("p", null, "Save a new project revision to start a new workflow. Earlier records remain in Research timeline."),
+                draftReady ? React.createElement("p", null, "Your PDF is ready above. These notes show the work that went into it.") : f.closed && React.createElement("p", null, "Save a new project revision to start a new workflow. Earlier records remain in Research timeline."),
                 f.allocation?.adaptations?.length > 0 && React.createElement("details", null,
                     React.createElement("summary", null, "Adaptive Coach allocation"),
                     f.allocation.adaptations.map((a, i) => React.createElement("p", { key: i }, a.reason))),
@@ -1055,7 +1683,7 @@ function Studio() {
                 !draftReady && ['Review required', 'Draft complete'].includes(p.status) && React.createElement("button", { onClick: () => nav(10) }, "Optional director review"),
                 React.createElement("details", null,
                     React.createElement("summary", null,
-                        "Message ledger \u00B7 ",
+                        "Team messages \u00B7 ",
                         f.messages.length),
                     React.createElement("pre", null, JSON.stringify(f.messages, null, 2)))));
     };
@@ -1082,7 +1710,8 @@ function Studio() {
             React.createElement("b", null, "R \u00B7 matched across two runs"),
             React.createElement("p", null, p.results.summary),
             React.createElement("p", { className: "warn" }, p.results.warning),
-            React.createElement("img", { alt: "R scatterplot and fitted line", src: '/files/' + p.output + '/figure.png' }),
+            React.createElement("img", { alt: p.results.chart?.title || "R data plot", src: '/files/' + p.output + '/figure.png' }),
+            p.results.chart && React.createElement(ChartSummary, { info: p.results.chart }),
             React.createElement("small", null,
                 "SHA-256 \u00B7 ",
                 p.results.hash)),
@@ -1151,13 +1780,16 @@ function Studio() {
                 React.createElement("details", { className: "importNotes" },
                     React.createElement("summary", null, "Research objective"),
                     React.createElement("p", null, p.objective || 'Define your research question in Research proposal.')),
-                React.createElement("h2", null, "Research team"),
-                roster(),
-                React.createElement("h2", null, "Review status"),
-                React.createElement("div", { className: "row" }, rounds.map((r, i) => React.createElement("button", { key: i, onClick: () => nav(10) },
-                    r,
-                    React.createElement("small", null, p.reviews[i])))),
-                result());
+                React.createElement("details", null,
+                    React.createElement("summary", null, "Meet the team and see their checks"),
+                    roster(),
+                    React.createElement("h2", null, "Review status"),
+                    React.createElement("div", { className: "row" }, rounds.map((r, i) => React.createElement("button", { key: i, onClick: () => nav(10) },
+                        r,
+                        React.createElement("small", null, p.reviews[i]))))),
+                reportAvailable && React.createElement("details", null,
+                    React.createElement("summary", null, "Charts, numbers and downloadable files"),
+                    result()));
             case 1: return React.createElement(React.Fragment, null,
                 methodMenu(),
                 method !== 'Quantitative' && method !== 'Theoretical' && React.createElement("article", null,
@@ -1223,9 +1855,33 @@ function Studio() {
                     " ",
                     React.createElement("button", { onClick: () => act('branch', { from: e.rev }) }, "Branch here"))));
             case 5: return React.createElement(React.Fragment, null,
-                field('Competing hypotheses', 'hypotheses', 6),
-                field('Predictions, falsifiers and decision rules', 'protocol', 6),
-                field('Claim IDs, tests, objections and dispositions', 'claims', 6));
+                React.createElement("article", null,
+                    React.createElement("h2", null, "What would change your mind?"),
+                    React.createElement("p", null, "Give each prediction a number like H1. Then write down what you expect to see and what would prove you wrong."),
+                    (p.hypotheses || '').split(/\r?\n/).filter(h => /^H[0-9]+\b/i.test(h.trim())).map((h, i) => {
+                        const id = h.trim().match(/^H[0-9]+/i)[0].toUpperCase();
+                        const quotes = matched.filter(v => v.hypothesis?.toUpperCase() === id);
+                        return React.createElement("details", { key: i },
+                            React.createElement("summary", null,
+                                id,
+                                " \u00B7 ",
+                                quotes.length ? quotes.length + ' quotes matched · ' + quotes.filter(v => v.verified).length + ' checked' : 'No matching passage yet'),
+                            React.createElement("p", null, h),
+                            quotes.map(v => React.createElement("blockquote", { key: v.id },
+                                v.quote,
+                                React.createElement("p", null,
+                                    React.createElement("small", null,
+                                        v.source,
+                                        " \u00B7 ",
+                                        v.verified ? 'Checked by you' : 'Needs a closer look')))));
+                    }),
+                    React.createElement("p", null, "A match means the words appear in the source. Read the surrounding text to see whether it backs up the prediction."),
+                    React.createElement("div", { className: "links" },
+                        React.createElement("button", { onClick: () => nav(7) }, "See sources"),
+                        reportAvailable && React.createElement("a", { href: '/files/' + saved.output + '/hypothesis-status.csv', download: true }, "Save prediction checks \u2193"))),
+                field('Predictions, one per line', 'hypotheses', 6),
+                field('How will you test them?', 'protocol', 6),
+                field('Claims and what could challenge them', 'claims', 6));
             case 6: return React.createElement(React.Fragment, null,
                 field('Saved search phrases · one per line', 'queries', 5),
                 p.queries?.split('\n').filter(Boolean).map((line, i) => React.createElement("button", { key: i, onClick: () => type(line) }, line)),
@@ -1240,8 +1896,16 @@ function Studio() {
             case 7: return React.createElement(React.Fragment, null,
                 reportReady(),
                 React.createElement("article", null,
-                    React.createElement("h2", null, "Evidence and source status"),
-                    React.createElement("p", null, "The agents discovered these bibliographic records. They are source leads, not individually verified claims. No registry entry is required to finish a research draft."),
+                    React.createElement("h2", null, "What did the team find?"),
+                    f?.acquisition?.attempts?.length > 0 && React.createElement("details", null,
+                        React.createElement("summary", null, "Search history"),
+                        f.acquisition.attempts.map((a, i) => React.createElement("p", { key: i },
+                            a.provider,
+                            " \u00B7 ",
+                            a.status === 'NO_NEW_DOCUMENTS' ? 'No new documents' : a.status === 'UNAVAILABLE' ? 'Could not reach the site' : a.status === 'RETRIEVED' ? 'Document saved' : 'Could not use this document',
+                            " ",
+                            a.query || ''))),
+                    React.createElement("p", null, "These titles came up in a search. A title alone can\u2019t tell us whether a claim is true."),
                     React.createElement("b", null,
                         sourceLeads.length,
                         " literature leads \u00B7 ",
@@ -1313,6 +1977,10 @@ function Studio() {
                         "Input fingerprint \u00B7 ",
                         p.results.hash)));
             case 8: return React.createElement(React.Fragment, null,
+                React.createElement("p", null,
+                    "For a line fit, choose two different number columns. For dates, named groups or candle charts, use ",
+                    React.createElement("button", { onClick: () => nav(9) }, "Statistical charts"),
+                    "."),
                 methodMenu(),
                 numeric && !internet && React.createElement(React.Fragment, null,
                     excerpt("Imported R laboratory brief", p.proposal?.lab),
@@ -1328,6 +1996,7 @@ function Studio() {
                 run(),
                 result());
             case 9: return React.createElement(React.Fragment, null,
+                React.createElement(PlotPanel, { key: p.id, project: p.output && !p.results?.register ? p.id : null }),
                 run(),
                 result(),
                 feed());
@@ -1356,14 +2025,20 @@ function Studio() {
                 React.createElement("p", null, "All three rounds must pass only for internal scientific approval. The PDF is available without that approval."),
                 feed());
             case 11: return React.createElement(React.Fragment, null,
-                React.createElement(PaperSettings, { p: p, change: change }),
-                React.createElement(SentenceReview, { p: p, busy: busy || running || !!draft, act: act }),
-                field('Discussion and conclusions', 'discussion', 7),
-                field('References', 'sources', 5),
-                run(),
-                p.output && React.createElement(React.Fragment, null,
-                    React.createElement("iframe", { title: "Manuscript PDF", src: '/files/' + p.output + '/manuscript.pdf' }),
-                    files(p.output)));
+                reportReady(),
+                reportAvailable && React.createElement(React.Fragment, null,
+                    React.createElement("div", { className: "row" },
+                        React.createElement("button", { disabled: busy || !!draft, onClick: () => act('refreshReport') }, busy ? 'Making your PDF…' : 'Rebuild PDF from saved data'),
+                        React.createElement("small", null, "Uses R on your computer \u00B7 No model calls")),
+                    React.createElement("iframe", { key: saved.output, title: "Research PDF", src: readerUrl }),
+                    files(saved.output)),
+                React.createElement("details", null,
+                    React.createElement("summary", null, "Writing, sources and layout settings"),
+                    React.createElement(PaperSettings, { p: p, change: change }),
+                    React.createElement(SentenceReview, { p: p, busy: busy || running || !!draft, act: act }),
+                    field('Discussion and conclusions', 'discussion', 7),
+                    field('References', 'sources', 5)),
+                !reportAvailable && run());
             case 14: return React.createElement(React.Fragment, null,
                 React.createElement("h1", null,
                     p.calls,
@@ -1399,12 +2074,15 @@ function Studio() {
     }
     return React.createElement("div", { className: theme, style: { fontSize: size + 'px' } },
         React.createElement("header", null,
-            React.createElement("button", { "aria-label": "Toggle navigation", onClick: () => fold(!pin) }, "\u2630"),
+            !discovering && React.createElement("button", { "aria-label": "Toggle navigation", onClick: () => fold(!pin) }, "\u2630"),
             React.createElement("strong", { className: "brand42", title: "Build " + loadedBuild },
                 "\u2B21 EPIS-ALE-42 ",
                 React.createElement("small", null, loadedBuild.slice(0, 8))),
+            React.createElement("b", { className: "buildSignal" }, "under construction"),
             React.createElement("a", { className: "github42", href: "https://github.com/immenseforest", target: "_blank", rel: "noreferrer" }, "GitHub \u2197"),
-            React.createElement("div", { className: "headerStatus" }, firstIssue ? React.createElement("button", { className: "headerIssue", onClick: () => firstIssue.text.startsWith('Connect ChatGPT') ? openAccount(true) : nav(firstIssue.tab), title: issues.map(v => v.text).join(' · '), "aria-label": issues.map(v => v.text).join(' · ') }, issues.map(v => v.text).join(' · ')) : React.createElement("span", null, draftReady ? 'Draft ready' : p?.status)),
+            React.createElement("button", { className: "dwSwitch", "aria-pressed": discovering, title: "Switch between academic research and Dotweaver discovery without starting a run", onClick: () => switchMode(discovering ? 'Academic' : 'Dotweaver') }, discovering ? '← Academic' : '✦ Dotweaver'),
+            React.createElement("div", { className: "headerStatus" }, discovering ? React.createElement("span", null, "Discovery") : firstIssue ? React.createElement("button", { className: "headerIssue", onClick: () => firstIssue.text.startsWith('Connect ChatGPT') ? openAccount(true) : nav(firstIssue.tab), title: issues.map(v => v.text).join(' · '), "aria-label": issues.map(v => v.text).join(' · ') }, issues.map(v => v.text).join(' · ')) : React.createElement("span", null, draftReady ? 'Draft ready' : p?.status)),
+            React.createElement(ModelPanel, { connected: account.state, closeAccount: openAccount }),
             React.createElement("div", { className: "accountDock", onKeyDown: e => { if (e.key === 'Escape')
                     openAccount(false); } },
                 React.createElement("button", { className: "accountButton", "aria-expanded": accountOpen, onClick: () => openAccount(!accountOpen), title: "Check the local ChatGPT session or sign in" },
@@ -1421,14 +2099,14 @@ function Studio() {
                 accountOpen && React.createElement("section", { className: "accountPanel" },
                     React.createElement("button", { className: "dismiss", "aria-label": "Close connection panel", onClick: () => openAccount(false) }, "\u00D7"),
                     connect())),
-            React.createElement("button", { "aria-expanded": right, onClick: () => show(!right) }, "Activity \u25EB")),
-        React.createElement("div", { className: "shell" },
+            !discovering && React.createElement("button", { "aria-expanded": right, onClick: () => show(!right) }, "Activity \u25EB")),
+        React.createElement("div", { className: "shell" }, discovering ? React.createElement(Discovery, { account: account, title: p?.title }) : React.createElement(React.Fragment, null,
             pin && React.createElement("aside", null,
                 React.createElement("small", null, "RESEARCH STUDIO"),
                 React.createElement("select", { "aria-label": "Project", disabled: !!draft, value: p?.id || '', onChange: e => { select(e.target.value); inspect(null); goto(0); } }, db.projects.map(v => React.createElement("option", { key: v.id, value: v.id }, v.title))),
                 React.createElement("div", { className: "row" },
                     React.createElement("button", { onClick: () => act('create') }, "\uFF0B New")),
-                React.createElement("button", { className: "homeLink42", "aria-current": tab === 42 ? "page" : undefined, onClick: () => nav(42) }, "42 Home"),
+                React.createElement("button", { className: "homeLink42", "aria-current": tab === 42 ? "page" : undefined, onClick: () => nav(42) }, "42 About this app"),
                 pages.map((v, i) => React.createElement(React.Fragment, { key: i },
                     [0, 5, 10, 13].includes(i) && React.createElement("small", null, ({ 0: 'PROJECT', 5: 'INVESTIGATION', 10: 'PUBLICATION', 13: 'SYSTEM' })[i]),
                     React.createElement("button", { title: tips[i], className: tab === i ? 'active' : '', onClick: () => nav(i) },
@@ -1447,7 +2125,7 @@ function Studio() {
                     React.createElement("button", { onClick: () => { edit(null); upload(''); notify(''); } }, "Discard"),
                     " \u00B7 Resets current review"),
                 !db.wizardImport && db.methods ? React.createElement("article", { role: "alert" }, "The older server is still active. Double-click start.cmd in the app folder to enable Wizard import and the updated engine.") : null,
-                tab === 42 ? React.createElement(Home42, { go: nav, study: !!p }) : !p && tab === 16 ? React.createElement(React.Fragment, null,
+                tab === 42 ? React.createElement(Home42, { go: nav, study: !!p }) : !p && tab === 9 ? React.createElement(PlotPanel, null) : !p && tab === 16 ? React.createElement(React.Fragment, null,
                     React.createElement("h1", null, "Quick guide"),
                     React.createElement(QuickGuide, { go: nav })) : !p && tab === 2 ? React.createElement(React.Fragment, null,
                     React.createElement("h1", null, "Draft room"),
@@ -1475,6 +2153,6 @@ function Studio() {
                 reportDownload(),
                 React.createElement("h2", null, "Research log"),
                 React.createElement("button", { onClick: () => nav(3) }, "Contact team \u2192"),
-                feed())));
+                feed()))));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(Studio, null));

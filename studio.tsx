@@ -255,24 +255,11 @@ const blueprint=[
  ['07','Verification','Check failures as well as successful runs.','Controlled tests exercise imports, spending limits, cancellation, restart and report generation.']
 ]
 const history42=[
- ['Dec 18','Build a personal research studio','Set up local storage, six configurable roles, project history, an R worker and a browser interface.'],
- ['Dec 18','Connect a model and preserve progress','Added account checks, saved teams, task dependencies, bounded retries and revision history.'],
- ['Dec 18–19','Import study proposals and launch autonomously','Added proposal preview, method selection, automatic data search and an explicit launch action.'],
- ['Dec 18–19','Repair incomplete reports','Corrected multipage PDF output and reorganized the manuscript around methods, evidence and limitations.'],
- ['Dec 19 · 06:18','Audit the engine against the blueprint','Added bounded full-text retrieval, source snapshots and exact quotation checks in R.'],
- ['Dec 19 · 14:12','Make results and blockers easier to find','Moved report downloads into Activity and linked readiness warnings to the relevant controls.'],
- ['Dec 19 · 15:33','Extend the analysis and publication pipeline','Added method-specific R work, structured judgments, Coach priorities and claim dependencies.'],
- ['Dec 19 · 16:07','Expand analysis, review and team transfer','Added model comparisons, coding, screening, pooling, citation checks and a reusable Wizard team.'],
- ['Dec 19 · 16:29','Prepare a clean start and explain autonomous launch','Specified a fresh workspace, one-step team assignment and a second guide page.'],
- ['Dec 19 · 16:30','Apply the reset and verify imports','Cleared test research, retained built-in templates and checked six-role persistence after restart.'],
- ['Dec 19 · 17:05','Preserve the studio palette','Recorded the navy canvas, blue navigation and orange emphasis as the visual standard.'],
- ['Dec 19 · 17:41','Delete studies and prepare social visuals','Added per-study deletion and a separate editor for source-labelled images.'],
- ['Dec 19 · 17:48','Bring the portable build up to date','Aligned the saved package with the Study and Wizard TXT formats.'],
- ['Dec 19 · 18:02','Continue after a public dataset search fails','Added a reproducible synthetic illustration with explicit labels in the report.'],
- ['Dec 20 · 00:12','Investigate an interrupted review','Restored the local service and identified an unresolved provider request.'],
- ['Dec 20 · 00:14','Look for the missing reply','Checked saved revisions and found no recoverable response. The request stayed unresolved.'],
- ['Dec 20 · 00:19','Improve recovery and show available usage','Saved replies before processing, added quota waits and displayed account limits. An authorized replacement completed the review.'],
- ['Dec 20 · 00:41','Explain the studio and publish its source','Added this home page, process diagrams, a development record and a GitHub link.']
+ ['01','Local studio','Build a proposal, set up a team and keep earlier versions in the research archive.'],
+ ['02','Research checks','Trace quotes to saved sources. Compare them with alternative explanations. Repeat calculations in R.'],
+ ['03','Keeping work safe','Save replies as they arrive. Pause when a request may already have gone through.'],
+ ['04','Dotweaver','Look for links in public records. Each discovery keeps a separate log and call limit.'],
+ ['05','Reader reports','Open a short illustrated explanation or download the longer PDF with the original plan.']
 ]
 const mechanisms=[
  ['Research workflow','The Coach sets the protocol. Independent work can run in parallel before the final synthesis.',[
@@ -317,16 +304,232 @@ function Home42({go,study}){
  <div className="links"><button className="primary" onClick={()=>go(0)}>{study?'Open command centre':'Start an investigation'} →</button><button onClick={()=>go(16)}>Quick guide</button></div>
  <small>Purpose reconstructed from the saved blueprint requirements and implementation audit.</small></>}
  {section===1&&<><h1>Process diagrams</h1>{mechanisms.map(([title,description,paths])=><article key={title}><h2>{title}</h2>{paths.map((steps,i)=><ol className="flow42" key={i}>{steps.map(label=><li key={label}>{label}</li>)}</ol>)}<p>{description}</p></article>)}</>}
- {section===2&&<><h1>Documentation</h1><p>Public summaries of the available development conversations and build records. All times are Toronto time in December 2026. Earlier records preserve dates or ranges only.</p>
+ {section===2&&<><h1>Documentation</h1><p>See what each part of the studio does and how the features fit together.</p>
  <h2>Blueprint · prompts 00–07</h2>{blueprint.map(([id,name,goal,result])=><details key={id}><summary>{id} · {name}</summary><p>{goal}</p><p>{result}</p></details>)}
- <h2>Development history</h2>
+ <h2>Feature milestones</h2>
  <div className="history42">{history42.map(([date,request,outcome])=><article key={request}><time>{date}</time><div><b>{request}</b><p>{outcome}</p></div></article>)}</div></>}
  </div>
 }
 
 
+function ChartSummary({info}){
+ return <><p>{info.reason}</p><div style={{overflowX:'auto'}}><table><thead><tr>{['Group','n','Mean','SD','Median','Q1','Q3','Outliers'].map(s=><th key={s}>{s}</th>)}</tr></thead><tbody>{info.summary.map(r=><tr key={r.group}>{['group','n','mean','sd','median','q1','q3','outliers'].map(k=><td key={k}>{r[k]==null?'—':typeof r[k]==='number'?Number(r[k].toPrecision(5)):r[k]}</td>)}</tr>)}</tbody></table></div><p>{info.test}</p>{info.technical&&<details><summary>How R checked this</summary><p>{info.technical}</p></details>}</>
+}
+function PlotPanel({project=null}){
+ const [data,load]=S(null),[fields,setFields]=S([]),[csv,store]=S(''),[source,setSource]=S(''),[error,warn]=S(''),[pending,wait]=S(false),[x,setX]=S(''),[y,setY]=S(''),[design,assume]=S('unknown'),[kind,select]=S('auto'),[synthetic,mark]=S(false)
+ async function draw(raw=csv,pid=source,fresh=false){
+ wait(true);warn('');load(null)
+ try{
+ const v=await rosterRequest('statChart',{csv:raw,project:pid,x:fresh?'':x,y:fresh?'':y,design:fresh?'unknown':design,kind:fresh?'auto':kind,synthetic})
+ load(v);setFields(v.fields);setX(v.info.x);setY(v.info.y)
+ }catch(e){warn(e.message)}finally{wait(false)}
+ }
+ function open(raw,pid){
+ store(raw);setSource(pid);setX('');setY('');select('auto');assume('unknown');draw(raw,pid,true)
+ }
+ return <article className="chartPanel"><h2>Statistical charts</h2><p>Load a CSV for automatic chart selection. Processing stays on this computer and does not start a research run.</p>
+ <fieldset disabled={pending}><div className="row">{project&&<button onClick={()=>open('',project)}>Chart saved data</button>}<label>CSV file<input type="file" accept=".csv,text/csv" onChange={async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>5000000){warn('Choose a file up to 5 MB.');return}open(await f.text(),'')}}/></label></div>
+ <label><input type="checkbox" checked={synthetic} onChange={e=>{mark(e.target.checked);load(null)}}/> Label uploaded data as synthetic</label>
+ {(csv||source)&&<><div className="dwGrid">{[['Input or group',x,setX],['Outcome',y,setY]].map(([name,value,setter])=><label key={name}>{name}<input list="plotfields" value={value} placeholder="Automatic" onChange={e=>{setter(e.target.value);load(null)}}/></label>)}<datalist id="plotfields">{fields.map(f=><option key={f} value={f}/>)}</datalist>
+ <label>Chart<select value={kind} onChange={e=>{select(e.target.value);load(null)}}>{Object.entries({auto:'Automatic',groups:'Box and whiskers',candles:'OHLC candles',series:'Time series',scatter:'Scatter + fit',histogram:'Histogram'}).map(([k,t])=><option key={k} value={k}>{t}</option>)}</select></label>
+ <label>Group design<select value={design} onChange={e=>{assume(e.target.value);load(null)}}><option value="unknown">Unknown / dependent</option><option value="independent">Independent samples</option><option value="equal">Independent, equal variance</option></select></label></div>
+ <button className="primary" onClick={()=>draw()}>Update chart</button> <small>Use group tests only for independent observations with approximately normal errors. Keep paired or repeated measurements descriptive.</small></>}
+ </fieldset>{pending&&<p>Rendering in R…</p>}{error&&<p role="alert">{error}</p>}
+ {data&&<><img style={{width:'100%'}} src={'data:image/png;base64,'+data.png} alt={data.info.title+' · '+data.info.y}/><div className="links">{['png','pdf'].map(ext=><a key={ext} download={'EPIS-'+data.info.kind+'.'+ext} href={'data:'+(ext==='pdf'?'application/pdf':'image/png')+';base64,'+data[ext]}>Download {ext.toUpperCase()} ↓</a>)}</div><ChartSummary info={data.info}/></>}
+ </article>
+}
+
+function DiscoveryReport({w,byId}){
+ const m=w.lab
+ if(!m)return <article><b>First harvest in progress</b><p>The report updates automatically after each round. You can close this tab and leave the local server running.</p></article>
+ const pct=x=>x==null?'—':(100*x).toFixed(1)+'%',num=x=>x==null?'—':x.toFixed(3),weights=xs=>xs?.map(v=>v.toFixed(2)).join(' / ')
+ const e=m.evaluation
+ const lead=w.links.filter(l=>l.round===m.round).sort((a,b)=>(b.score||0)-(a.score||0))[0]
+ const cite=id=><a href={byId[id]?.url} target="_blank" rel="noreferrer">{byId[id]?.title} ↗</a>
+ return <section className="dwReport">
+ <article><small>DIRECTOR’S BRIEF　/　ROUND {m.round}　·　EXPLORATORY</small>
+ {lead?<><h2>{lead.why}</h2>{cite(lead.a)}　↔　{cite(lead.b)}<p><b>What could overturn it? </b>{lead.challenge}</p></>:<p>No new source pair passed the link checks this round.</p>}
+ {m.report&&<p>{m.report}</p>}
+ {m.candidates.length>0&&<><small>RARE SHARED TERMS · COMPUTED FROM THE HARVEST</small>{m.candidates.slice(0,2).map(x=><p key={x.a+x.b}><b>{x.terms.join(' · ')}</b><br/>{cite(x.a)}　↔　{cite(x.b)}</p>)}</>}
+ </article>
+ <article><div className="dwRow"><h2>How the harvest is changing</h2><small>{m.count} records in this analysis</small></div>
+ <div className="dwRow"><b>● Description coverage　{pct(m.coverage)}</b><span style={{color:'var(--blue)'}}>▲ Catalogue entropy　{pct(m.entropy)}</span></div>
+ <img alt="Description coverage and normalized catalogue entropy by round" style={{width:'100%',display:'block'}} src={'data:image/png;base64,'+m.chart}/>
+ <small>Round · Latest 40 rounds · Longer descriptions may still be inaccurate.</small>
+ <p>{m.gain} of {m.thin} previously thin descriptions reached 80 characters. {m.delta==null?'One more round is needed for a trend.':'Catalogue diversity '+(m.delta<0?'fell by ':'rose by ')+Math.abs(m.delta*100).toFixed(1)+' percentage points.'}</p>
+ <div className="dwGrid">{[['Recovery k',pct(m.k)],['Flux J',pct(m.flux)],['ΔH / round',num(m.delta)],['∫ C dn',num(m.area)]].map(([a,b])=><div key={a}><small>{a}</small><strong>{b}</strong></div>)}</div>
+ <small>Engineering analogy · J = k(1 − C₀) per round. C₀ is prior description coverage. The reference equilibrium is full coverage. The integral measures coverage in round units. H is Shannon entropy across six catalogues, normalized by log(6).</small>
+ </article>
+ {m.spread&&m.distribution&&<article><h2>Which catalogues have the thinnest descriptions?</h2><img style={{width:'100%'}} alt="Description lengths by catalogue, with medians, means, sample SD and outliers" src={'data:image/png;base64,'+m.spread}/><small>Lengths refer to retrieved excerpts capped at 640 characters. More text does not guarantee accuracy.</small><ChartSummary info={m.distribution}/></article>}
+ <article><small>COEFFICIENT LAB　/　NEXT-ROUND PREDICTIONS</small><h2>Which pairs will surface together again?</h2>
+ <p>{e?e.promoted?'The challenger beat both comparison scores and was adopted.':'The current model was retained.':m.full?'Waiting for a previous forecast to test.':'Missing catalogue results. This round is excluded from scoring.'}</p>
+ {e&&<><div className="dwGrid">{[['Pairs seen again',e.hits+' / '+e.count],['Current model',num(e.champion)],['Challenger',num(e.candidate)],['Baseline',num(e.baseline)]].map(([a,b])=><div key={a}><small>{a}</small><strong>{b}</strong></div>)}</div><small>Mean squared prediction error · lower is better. The baseline uses the previous observed rate with smoothing, initially 0.5.</small></>}
+ <p>Next round · Word overlap / description coverage / different catalogues</p>
+ <div>Current　{weights(m.leader)}</div><div>Candidate　{weights(m.trial)}</div><p>{m.rationale}</p>
+ <small>These experimental weights predict rediscovery under this search strategy. They do not measure scientific validity, physical transport or causation.</small></article>
+ </section>
+}
+
+function DiscoveryLog({w,offline}){
+ const [expanded,expand]=S(false)
+ const entries=(w.events||[]).slice().reverse()
+ return <article className="dwLog" aria-label="Dotweaver progress">
+ <div className="dwRow"><h2>Live progress</h2><small>{offline?'Reconnecting…':w.busy?'● Live · updates every 2 seconds':w.state==='Scheduled'?'◷ Waiting for next round':w.state} · Dotweaver only</small>
+ {entries.length>5&&<button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Latest five':'Show '+entries.length+' events'}</button>}</div>
+ <div role="log" aria-live="polite" aria-relevant="additions" className="dwEvents">{entries.slice(0,expanded?400:5).map(e=><div key={e.seq}><time dateTime={e.at} title={new Date(e.at).toLocaleString()}>{new Date(e.at).toLocaleTimeString()}</time><b>R{e.round} · {e.who}</b><span>{e.message}</span></div>)}
+ {!entries.length&&<p>{w.phase} · Detailed logging begins with the next activity.</p>}</div>
+ {w.next&&<small>Next check · {new Date(w.next).toLocaleString()}</small>}
+ </article>
+}
+function Discovery({account,title}){
+ const [brief,prepare]=S(null),[offline,disconnected]=S(false)
+ async function importPrompt(file){
+ if(!file)return
+ wait(true);warn('');prepare(null);setSeed('')
+ try{
+ if(file.size>240000)throw Error('Choose a Dotweaver TXT under 240 KB.')
+ const b=await rosterRequest('weavePreview',{text:new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())})
+ prepare(b);setSeed(b.prompt)
+ }catch(e){warn(e.message)}finally{wait(false)}
+ }
+ const [loop,continuous]=S(true),[interval,pace]=S(60)
+ const [list,setList]=S([]),[key,choose]=S(localStorage.dwLast||''),[w,setRun]=S(null),[seed,setSeed]=S(''),[rounds,depth]=S(6),[error,warn]=S(''),[pending,wait]=S(false),[focus,zoom]=S(''),[view,show]=S('Connections'),[filter,match]=S(''),[order,sort]=S('Bridges first')
+ function select(k){prepare(null);localStorage.dwLast=k;choose(k);setRun(null);zoom('');match('');show('Connections');warn('')}
+ E(()=>{
+ let live=true,t
+ async function poll(){
+ try{
+ const r=await fetch('/discovery');if(!r.ok)throw Error()
+ const all=await r.json()
+ if(!live)return
+ setList(all)
+ if(key&&!all.some(x=>x.id===key)){select('');return}
+ if(key){const res=await fetch('/discovery/'+key);if(!res.ok)throw Error();const item=await res.json();if(live)setRun(item)}
+ if(live)disconnected(false)
+ }catch{if(live)disconnected(true)}
+ if(live)t=setTimeout(poll,allRunning()?2000:5500)
+ }
+ function allRunning(){return !!key||list.some(v=>v.state==='Running')}
+ poll();return()=>{live=false;clearTimeout(t)}
+ },[key,pending])
+ async function act(op){
+ wait(true);warn('')
+ try{
+ const x=await rosterRequest(op,{id:key,seed,brief:brief?{...brief,prompt:seed}:null,rounds,loop,interval,approve:op==='weaveStart'})
+ if(x.deleted){select('');setSeed('')}
+ else{if(key!==x.id)select(x.id);setRun(x)}
+ }catch(e){warn(e.message)}finally{wait(false)}
+ }
+ function branch(text){select('');setSeed(text.slice(0,400))}
+ const active=list.find(x=>x.state==='Running'||x.state==='Scheduled')
+ const roles=['Archivist','Pattern hunter','Outsider','Contrarian']
+ const purposes=['Find forgotten precursors','Spot repeated structures','Borrow from distant fields','Test rival explanations']
+ const sources=w?.sources||[],links=w?.links||[],byId=Object.fromEntries(sources.map(s=>[s.id,s]))
+ const counts={};for(const l of links){counts[l.a]=(counts[l.a]||0)+1;counts[l.b]=(counts[l.b]||0)+1}
+ const degree=k=>counts[k]||0
+ const nodes=sources.filter(s=>degree(s.id)).sort((a,b)=>degree(b.id)-degree(a.id)).slice(0,20)
+ const xy=Object.fromEntries(nodes.map((s,i)=>{const a=2*Math.PI*i/nodes.length;return [s.id,[300+226*Math.cos(a),144+112*Math.sin(a)]]}))
+ const visible=links.filter(l=>(!focus||[l.a,l.b].includes(focus))&&(!filter||[l.why,l.kind,l.challenge,l.by,byId[l.a].title,byId[l.b].title].join(' ').toLowerCase().includes(filter.toLowerCase()))).sort((a,b)=>order==='Newest'?b.round-a.round:Number(b.cross)-Number(a.cross)||b.round-a.round)
+ function source(s){return <a href={s.url} target="_blank" rel="noreferrer">{s.id} · {s.title} ↗</a>}
+ function download(){
+ const body=['# '+w.seed,...(w.lab?[w.lab.report,'Round '+w.lab.round+' · Description coverage '+w.lab.coverage+' · normalized catalogue entropy '+w.lab.entropy,'Experimental rediscovery weights (overlap, description coverage, different catalogues) '+w.lab.leader.join(', '),'Next candidate '+w.lab.trial.join(', '),w.lab.rationale,'Last forecast test '+JSON.stringify(w.lab.evaluation),...w.lab.candidates.map(c=>c.a+' ↔ '+c.b+' · shared terms '+c.terms.join(', '))]:[]),'Dotweaver • Exploratory leads from catalogue metadata. Verify against originals.',...links.map(l=>['## '+l.kind+' · '+l.a+' ↔ '+l.b,l.why,'Challenge — '+l.challenge,'Next search — '+l.next].join('\n\n')),'## Sources',...sources.map(s=>s.id+' · '+s.shelf+' · '+s.title+'\n'+s.url+'\n'+s.excerpt),'## Assignments',...w.waves.flatMap(v=>v.jobs.map(j=>v.n+' · '+j.role+' · '+j.shelf+' · '+j.query+' · '+j.state)),'## Discovery progress (latest 400 events)',...(w.events||[]).map(e=>e.at+' · Round '+e.round+' · '+e.who+' · '+e.message)].join('\n\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/markdown'}));a.download='Dotweaver-'+w.id.slice(0,8)+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ return <main className="dw"><div>
+ <div className="dwRow dwWelcome"><div><small>DISCOVERY MODE　/　EPIS-ALE-42</small><h1>Dotweaver</h1><p className="dwIntro">Pick two things. Let the team find the missing link.</p></div><div className="dwRow"><select aria-label="Discovery history" value={key} onChange={e=>select(e.target.value)}><option value="">New discovery</option>{list.map(x=><option key={x.id} value={x.id}>{x.state} · {x.seed.slice(0,58)}</option>)}</select>{key&&<button onClick={()=>branch('')}>＋ New</button>}</div></div>
+ {error&&<p role="alert">{error}</p>}
+ {offline&&<p role="status">Reconnecting to the local discovery server…</p>}
+ <details><summary>Statistical charts · CSV, distributions and candlesticks</summary><PlotPanel/></details>{!key?<><p>Start with a question or bring a prompt from a chat.</p>
+ <article><div className="dwRow dwImport"><div><b>chattoresearch · Dotweaver TXT</b><small>Loads the prompt and four scout briefs. Start once below.</small></div><label className="dwPicker">↑ Import Dotweaver TXT<input aria-label="Import Dotweaver TXT" type="file" disabled={pending} accept=".txt,text/plain" onChange={e=>{const f=e.target.files?.[0];e.target.value='';importPrompt(f)}}/></label></div>
+ {brief&&<div className="dwImport"><b>Ready · Four scout briefs loaded</b><p>{brief.focus}</p><details><summary>Scout assignments</summary>{Object.values(brief.lenses).map((v,i)=><p key={i}><b>{roles[i]}</b> · {String(v)}</p>)}</details><button disabled={pending} onClick={()=>{prepare(null);setSeed('')}}>Clear import</button></div>}
+ <div className="row"><button aria-pressed={loop} className={loop?'active':''} onClick={()=>continuous(true)}>↻ Continuous</button><button aria-pressed={!loop} className={!loop?'active':''} onClick={()=>continuous(false)}>Fixed rounds</button></div>
+ {loop&&<p>The team keeps looking for connections, checks earlier guesses and updates the charts. Close this tab if you like. Leave the local server on. Pause whenever you want.</p>}
+ <label>What should the team connect?<textarea rows={3} disabled={pending} maxLength={400} value={seed} onChange={e=>setSeed(e.target.value)} placeholder="What connects railway timetables, bird migration and the invention of time zones?"/></label>
+ <div className="dwRow"><div hidden={!!brief||pending}>{title&&<button onClick={()=>setSeed(title.slice(0,400))}>Use study title</button>} <button onClick={()=>setSeed('What connects medieval water clocks, weaving looms and the first programmable machines?')}>Try an example</button></div> {loop&&<label>After each round<select value={interval} onChange={e=>pace(Number(e.target.value))}>{[15,30,60,180,360].map(t=><option key={t} value={t}>Wait {t} minutes</option>)}</select></label>}<label>{loop?'Sets of 6 calls per day':'Search rounds'} <input type="number" min="1" max="30" value={rounds||''} onChange={e=>depth(Number(e.target.value))}/></label></div>
+ <p>Each round uses a director, up to four scouts and a synthesis call. Search terms go to public sites. ChatGPT receives your topic and the records the team finds. Use public topics only.</p>
+ <div className="dwRow"><button className="primary" disabled={offline||pending||!!active||!seed.trim()||!Number.isInteger(rounds)||rounds<1||rounds>30||account.state!=='Connected'} onClick={()=>act('weaveStart')}>{loop?'Start continuous · up to ':'Launch · up to '}{rounds*6} calls{loop?' / 24 h':''} →</button><small>{loop?'Recurring allowance until paused':'1–30 rounds'} · Account limits apply · No academic calls reserved</small></div>
+ {account.state!=='Connected'&&<p>Connect ChatGPT in the top bar to launch.</p>}{active&&<button onClick={()=>select(active.id)}>Open running discovery →</button>}</article>
+ <section className="dwFlow"><div><b>01　Dotweaver · CEO</b><p>Chooses four search angles, assigns catalogues and redirects the next round.</p></div><div className="dwGrid">{roles.map((v,i)=><article key={v}><b>{v}</b><div>{purposes[i]}</div></article>)}</div><div><b>02　Connect and challenge</b><p>Compare records, trace surprising links and ask what might disprove them. Feed the strongest leads into the next round.</p>{loop&&<><b>03　Model and refine</b><p>Test transport analogies, entropy and changes over time. Compare new coefficients with the next harvest and automatically update the live report.</p></>}</div></section>
+ <small>OPEN LIBRARY　 /　 CROSSREF　 /　 WIKIPEDIA　 /　 ZENODO　 /　 INTERNET ARCHIVE　 /　 EUROPE PMC</small></>:!w?<p>Opening discovery…</p>:<>
+ <h2>{w.seed}</h2><div className="dwRow"><b>{w.state} · {w.phase}</b><div>{w.busy||w.state==='Scheduled'?<button disabled={pending} onClick={()=>act('weavePause')}>{w.busy?'Pause after batch':'Pause loop'}</button>:w.state==='Paused'?<button disabled={pending} onClick={()=>act('weaveResume')}>Resume</button>:null} <button onClick={download}>Export notes ↓</button> {!w.busy&&w.state!=='Scheduled'&&<button disabled={pending} onClick={()=>confirm('Permanently delete this discovery and all its saved records?')&&act('weaveDelete')}>Delete</button>}</div></div>
+ <DiscoveryLog key={w.id} w={w} offline={offline}/><div className="dwGrid">{[['Rounds complete',w.loop?w.done:w.done+' / '+w.rounds],['Records',sources.length],['Connections',links.length],[w.loop?'Calls · rolling 24 h':'Call slots',(w.loop?w.used:w.calls)+' / '+w.rounds*6]].map(([label,v])=><article key={label}><small>{label}</small><strong>{v}</strong></article>)}</div>
+  {w.loop&&<>{w.next&&<p>Next check · {new Date(w.next).toLocaleString()} · {w.interval} min between rounds · {account.state==='Connected'?'Server runs without this tab.':'Waiting for ChatGPT sign-in.'}</p>}<DiscoveryReport w={w} byId={byId}/></>}
+ <p>Exploratory leads from titles, catalogue descriptions and snippets. A link suggests a question, not proof of causation.</p>
+ {w.ledger.some(r=>['Uncertain','Unreadable','Rejected'].includes(r.state))&&<p role="alert">{w.loop?'Automatic recovery skips uncertain responses and retries confirmed rejections.':'Resume skips uncertain and unreadable calls. Confirmed rejections can be retried.'}</p>}
+ <div className="row">{['Connections','Records','Dispatch'].map(v=><button key={v} aria-pressed={v===view} className={v===view?'active':''} onClick={()=>show(v)}>{v}</button>)}</div>
+ {view==='Dispatch'?<>{w.waves.slice().reverse().map(v=><article key={v.n}><h2>Round {v.n}</h2>{v.jobs.map(j=><p key={j.role}><b>{j.role} → {j.shelf}</b> · {j.state} {j.error} {j.ids?.join(' ')}<br/>{j.query}<br/><small>{j.reason}</small></p>)}</article>)}<details><summary>Call history</summary>{w.ledger.map(r=><p key={r.key}>{r.key} · {r.state} · {new Date(r.at).toLocaleString()}</p>)}</details></>:view==='Records'?<>{!sources.length&&<p>No records yet. See Dispatch for searches.</p>}{sources.map(s=><article key={s.id}><small>{s.shelf} · Round {s.round}</small>{source(s)}<p>{s.excerpt}</p>{degree(s.id)>0&&<button onClick={()=>{zoom(s.id);show('Connections');match('')}}>View {degree(s.id)} connections</button>}</article>)}</>:!links.length?<article>{w.busy?'Looking for connections…':'No usable links. Inspect the records or try another angle.'} <button onClick={()=>show('Dispatch')}>View dispatch →</button></article>:<>
+ <article><small>CONNECTION MAP · {nodes.length} MOST CONNECTED RECORDS · SELECT A DOT TO FILTER</small>
+ <svg viewBox="0 0 600 290" className="dwMap" aria-label="Record connections">{links.filter(l=>xy[l.a]&&xy[l.b]).map(l=><line key={l.pair} x1={xy[l.a][0]} y1={xy[l.a][1]} x2={xy[l.b][0]} y2={xy[l.b][1]} stroke={l.cross?'var(--orange)':'var(--blue)'} opacity={focus&&!([l.a,l.b].includes(focus))?.08:.65}/>)}{nodes.map(s=><g key={s.id} role="button" tabIndex={0} aria-label={s.title} transform={'translate('+xy[s.id].join(' ')+')'} onClick={()=>zoom(focus===s.id?'':s.id)} onKeyDown={e=>{if(e.key==='Enter')zoom(focus===s.id?'':s.id)}}><title>{s.title}</title><circle r="15" fill={s.id===focus?'var(--orange)':'var(--panel)'} stroke="var(--blue)"/><text textAnchor="middle" y="4" fontSize="11" fill={s.id===focus?'var(--bg)':'var(--fg)'}>{s.id}</text></g>)}</svg>
+ <small>Orange connects catalogues · Blue stays within one catalogue</small>{focus&&<button onClick={()=>zoom('')}>× {byId[focus]?.title}</button>}</article>
+ <div className="dwRow"><input aria-label="Filter links" placeholder="Filter links…" value={filter} onChange={e=>match(e.target.value)}/><small>{visible.length} links</small><select aria-label="Order connections" value={order} onChange={e=>sort(e.target.value)}><option>Bridges first</option><option>Newest</option></select></div>
+ {visible.map(l=><article key={l.pair}><small>{l.kind} · {l.by} · Round {l.round}{l.cross?' · Cross-catalogue':''}</small><h2>{l.why}</h2><div>{source(byId[l.a])}　↔　{source(byId[l.b])}</div><p><b>Challenge　</b>{l.challenge}</p>{l.next&&<button onClick={()=>branch(l.next)}>Explore → {l.next}</button>}</article>)}</>}
+ </>}
+ </div></main>
+}
+
+function ModelPanel({connected,closeAccount}){
+ const ref=React.useRef(null),[state,set]=S(null),[draft,edit]=S(null),[busy,wait]=S(false),[error,warn]=S(''),[tab,group]=S('Dotweaver')
+ const effort=e=>({none:'None',minimal:'Minimal',low:'Low',medium:'Medium',high:'High',xhigh:'Extra High',max:'Max',ultra:'Ultra'})[e]||e
+ const names=['Provider default','Economy','Balanced','Deep Research','Maximum Intelligence']
+ const descriptions=['Use the account default without model overrides.','Low reasoning when supported.','Scale reasoning with the role, from routine lookup to synthesis.','Prioritize modelling, strategy and critical review.','Highest supported reasoning for each selected model.']
+ async function refresh(force=false){
+ wait(true);warn('')
+ try{
+ const res=await fetch('/models'+(force?'?refresh=1':'')),v=await res.json()
+ if(!res.ok)throw Error(v.error)
+ set(v);edit(v.policy);warn(v.error||'')
+ }catch(e){warn(e.message)}finally{wait(false)}
+ }
+ E(()=>{refresh()},[connected])
+ const models=state?.models||[],base=models.find(m=>m.default)||models[0],saved=state?.policy
+ const label=saved?.model||base?.id||'Auto'
+ const active=draft&&draft.preset!==names[0]
+ function pick(preset){
+ edit({...draft,preset,model:preset===names[0]?'':draft.model||base?.id,overrides:{}})
+ }
+ function roleRow([id,name]){
+ const specific=draft.overrides[id],model=specific?.model||draft.model
+ const m=models.find(v=>v.id===model),choice=specific?.effort||state.suggestions[model]?.[draft.preset]?.[id]
+ function change(value){
+ const overrides={...draft.overrides};if(value)overrides[id]=value;else delete overrides[id]
+ edit({...draft,overrides})
+ }
+ return <div key={id} className="mpRole"><b>{name}</b>
+ <select aria-label={name+' model'} value={model} onChange={e=>{const model=e.target.value;change({model,effort:state.suggestions[model][draft.preset][id]})}}>
+ {!m&&<option value={model}>Unavailable</option>}{models.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select>
+ <select aria-label={name+' reasoning'} value={choice||''} onChange={e=>change({model,effort:e.target.value})}>
+ {!m?.efforts.includes(choice)&&<option value={choice||''}>Unavailable</option>}{m?.efforts.map(e=><option key={e} value={e}>{effort(e)}</option>)}</select>
+ <button disabled={!specific} title="Restore preset for this role" aria-label={'Reset '+name} onClick={()=>change(null)}>↺</button></div>
+ }
+ async function save(){
+ wait(true);warn('')
+ try{const v=await rosterRequest('setModels',draft);set({...state,policy:v});edit(v);ref.current.close()}catch(e){warn(e.message)}finally{wait(false)}
+ }
+ const custom=Object.keys(saved?.overrides||{}).length
+ return <><button className="mpTrigger" aria-haspopup="dialog" title={label+' · '+(saved?.preset||'Models')} onClick={()=>{closeAccount(false);ref.current.showModal();refresh()}}>Models ▾ <small>{saved?.model?(saved.preset==='Maximum Intelligence'?'Maximum':saved.preset)+(custom?' +'+custom:''):base?base.name+' · '+effort(base.normal):'Auto'}</small></button>
+ <dialog className="mp" ref={ref} aria-label="ChatGPT model settings">
+ <div className="mpHead"><strong>ChatGPT models</strong><button disabled={busy} onClick={()=>refresh(true)}>Refresh list</button><button aria-label="Close model settings" onClick={()=>ref.current.close()}>×</button></div>
+ <div className="mpBody">
+ {error&&<p role="alert">{error}</p>}
+ {busy&&<p role="status">Checking available models…</p>}
+ {draft&&<fieldset disabled={busy}>
+ <small>Account default · {base?base.name+' / '+effort(base.normal):'Unavailable'}</small>
+ <div className="mpPresets">{names.map((v,i)=><button key={v} className={draft.preset===v?'active':''} aria-pressed={draft.preset===v} disabled={i>0&&!models.length} onClick={()=>pick(v)}>{v}</button>)}</div>
+ <p>{descriptions[names.indexOf(draft.preset)]}</p>
+ {active&&<><label>Team model<select aria-label="Team model" value={draft.model} onChange={e=>edit({...draft,model:e.target.value,overrides:{}})}>
+ {!models.some(v=>v.id===draft.model)&&<option value={draft.model}>Unavailable</option>}{models.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+ <small>Changing the preset or team model resets individual overrides.</small>
+ <div className="mpPresets">{['Dotweaver','Academic','Social'].map(v=><button key={v} className={tab===v?'active':''} onClick={()=>group(v)}>{v}</button>)}</div>
+ {state.roles.filter(v=>v[2]===tab).map(roleRow)}</>}
+ <p>Applies to future ChatGPT calls across this app, including scheduled discoveries. Higher reasoning may use more allowance and take longer. Local models, R and call limits stay unchanged.</p>
+ </fieldset>}
+ </div><div className="mpHead"><small>Independent of desktop preferences</small><button className="primary" disabled={!draft||busy||(active&&!models.length)} onClick={save}>Apply settings</button></div>
+ </dialog></>
+}
+
 function Studio(){
- const [db,set]=S({projects:[],events:[]}),[pid,select]=pref('project',''),[tab,goto]=S(42),[draft,edit]=S(null),[msg,notify]=S(''),[csv,upload]=S(''),[idx,pick]=S(0),[q,type]=S(''),[theme,toggle]=pref('theme','dark'),[size,resize]=pref('size','14'),[pin,fold]=S(innerWidth>900),[right,show]=S(innerWidth>1150),[lang,terms]=pref('roles','Game'),[busy,wait]=S(false)
+ const [workspace,switchMode]=S('Dotweaver'),discovering=workspace==='Dotweaver'
+ const [db,set]=S({projects:[],events:[]}),[pid,select]=pref('project',''),[tab,goto]=S(0),[draft,edit]=S(null),[msg,notify]=S(''),[csv,upload]=S(''),[idx,pick]=S(0),[q,type]=S(''),[theme,toggle]=pref('theme','dark'),[size,resize]=pref('size','14'),[pin,fold]=S(innerWidth>900),[right,show]=S(false),[lang,terms]=pref('roles','Game'),[busy,wait]=S(false)
  const [roomOpen,visit]=S(false)
  const [snapshot,inspect]=S(null)
  const [loadedBuild,rememberBuild]=S('')
@@ -356,6 +559,7 @@ function Studio(){
  if(op==='importProposal'){visit(false);goto(1);notify('Imported. Start research will save the proposal and launch the autonomous team.')}
  if(['create','branch'].includes(op))goto(op==='branch'||data.demo?0:1)
  if(op==='analyse'){goto(9);show(true)}
+ if(op==='refreshReport'){goto(11);notify('PDF updated from your saved data. The earlier version is in Research archive.')}
  }catch(e){notify(e.message)}finally{wait(false)}
  }
  const importer=()=> <ProposalImport locked={busy||!!draft} apply={text=>act('importProposal',{text})}/>
@@ -366,7 +570,7 @@ function Studio(){
  const files=(key)=> <div className="links">{['manuscript.pdf','reproduce.zip','diagnostics.csv','estimates.csv','results.json','lab.R','session.txt'].filter(v=>(key!==p.output||!['manuscript.pdf','reproduce.zip'].includes(v))&&(numeric||!v.endsWith('.csv'))).map(f=><a key={f} href={'/files/'+key+'/'+f} download={f}>{f} ↓</a>)}</div>
  const log=db.events.filter(e=>e.pid===p?.id),a=p?.team[idx]
  const roster=()=> <div className="roster">{p.team.map((t,i)=><button key={i} className={idx===i?'active':''} onClick={()=>{pick(i);if(tab!==2)nav(3)}}><b>0{i+1}　{t.name}</b><small>{lang==='Game'?positions[i]:t.role}</small></button>)}</div>
- const feed=()=> <>{p.notes.slice().reverse().map((n,i)=><article key={i}><b>{n.who}</b><small>{new Date(n.time).toLocaleString()}</small><p>{n.text}</p></article>)}{!p.notes.length&&<p>Activity appears after your first action.</p>}</>
+ const feed=()=> <>{p.notes.slice().reverse().map((n,i)=><details key={i}><summary>{n.who} · {new Date(n.time).toLocaleString()}</summary><p>{n.text}</p></details>)}{!p.notes.length&&<p>Activity appears after your first action.</p>}</>
  const f=p?.flow,finalTask=f?.tasks.at(-1),draftReady=!!(!running&&p?.autoLaunch&&p.output&&f&&f.closed!=='CANCELLED'&&finalTask?.key==='report'&&['COMPLETED','REVIEW_REQUIRED'].includes(finalTask.status)&&finalTask.output?.artifact===p.output&&f.tasks.slice(0,-1).every(t=>t.status==='COMPLETED')),active=f&&!f.closed&&!draftReady
  const control=(op)=>act(op,{flowId:f?.id})
  const method=p?.method||'Quantitative', numeric=['Quantitative','Mixed methods'].includes(method)
@@ -414,10 +618,25 @@ function Studio(){
  const sourceLeads=f?.literature?.items||p?.matches||[]
  const acquired=f?.acquisition?.documents||[],matched=(p?.evidence||[]).filter(v=>v.machineMatched&&v.relation!=='Withdrawn')
  const evidenceGap=!!(p?.results?.register&&!checkedEvidence&&method!=='Theoretical')
-  const reportAvailable=!!(saved?.output&&!running)
+  const reportAvailable=!!(saved?.output&&!running&&!active)
  const savedReportUrl=reportAvailable?'/files/'+saved.output+'/manuscript.pdf':''
- const reportDownload=()=>reportAvailable?<section className="activityReport" aria-label="Research report"><b>{saved?.results?.register&&!checkedEvidence&&saved.method!=='Theoretical'?'Evidence-limited draft':'Research report ready'}</b><a className="reportDownload" href={savedReportUrl} download="manuscript.pdf">Download PDF ↓</a><div className="reportLinks"><a href={savedReportUrl} target="_blank" rel="noreferrer">Open PDF</a><a href={'/files/'+saved.output+'/reproduce.zip'} download="reproduce.zip">R archive ↓</a></div>{saved.results?.methodResults&&<div className="reportLinks"><a href={'/files/'+saved.output+'/manuscript-dependencies.json'} download>Claim trace ↓</a><a href={'/files/'+saved.output+'/method-results.csv'} download>R methods ↓</a></div>}{saved.publication&&<small>{saved.publication.knitr==='Rendered'?<a href={'/files/'+saved.output+'/publication.md'} download>Knitr manuscript ↓</a>:'Knitr unavailable'}  · <a href={'/files/'+saved.output+'/publication-source.tex'} download>LaTeX source ↓</a> · {saved.publication.quarto==='Rendered'?<a href={'/files/'+saved.output+'/publication.pdf'} download>Quarto PDF ↓</a>:'Quarto / LaTeX not ready'}</small>}{draft&&<small>Saved revision only · unsaved edits are not included.</small>}</section>:null
- const reportReady=()=>draftReady?<article className="finishedReport"><b>{evidenceGap?"Evidence-limited report ready":"Research draft ready"}</b><p>All workflow tasks finished. <button className="inlineAction" onClick={()=>show(true)}>View report in Activity →</button></p>{evidenceGap&&<div className="evidenceNotice"><b>Evidence limitation - not a task for you</b><p>{sourceLeads.length} literature leads, {acquired.length} retrieved source documents, {matched.length} R-matched quotations; no director-checked claims. The document is provisional. No registry entry is required to download it.</p><button onClick={()=>nav(7)}>View evidence status</button></div>}</article>:null
+ const readerUrl=saved?.quickRead?'/files/'+saved.output+'/quick-read.pdf':savedReportUrl
+ const fullLabel=saved?.proposal?.original?'Full PDF + original plan':'Full PDF'
+ const reportDownload=()=>reportAvailable?<section className="activityReport" aria-label="Research report"><b>{saved?.results?.register&&!checkedEvidence&&saved.method!=='Theoretical'?'Evidence-limited draft':'Research report ready'}</b><a className="reportDownload" href={readerUrl} download={saved.quickRead?"quick-read.pdf":"manuscript.pdf"}>{saved.quickRead?"Quick read":"Download PDF"} ↓</a><div className="reportLinks"><a href={savedReportUrl} target="_blank" rel="noreferrer">{fullLabel} ↗</a><a href={'/files/'+saved.output+'/reproduce.zip'} download="reproduce.zip">R archive ↓</a></div>{saved.results?.methodResults&&<div className="reportLinks"><a href={'/files/'+saved.output+'/manuscript-dependencies.json'} download>Claim trace ↓</a><a href={'/files/'+saved.output+'/method-results.csv'} download>R methods ↓</a></div>}{saved.publication&&<small>{saved.publication.knitr==='Rendered'?<a href={'/files/'+saved.output+'/publication.md'} download>Knitr manuscript ↓</a>:'Knitr unavailable'}  · <a href={'/files/'+saved.output+'/publication-source.tex'} download>LaTeX source ↓</a> · {saved.publication.quarto==='Rendered'?<a href={'/files/'+saved.output+'/publication.pdf'} download>Quarto PDF ↓</a>:'Quarto / LaTeX not ready'}</small>}{draft&&<small>Saved revision only · unsaved edits are not included.</small>}</section>:null
+ const reportReady=()=>reportAvailable?<article className="readerCard">
+ <small>{saved.results?.synthetic?'SIMULATED DATA　/　PRACTICE ONLY':evidenceGap?'OPEN QUESTION':'YOUR REPORT'}</small>
+ <h2>{saved.readerBrief?.question||saved.title}</h2>
+ <p className="readerAnswer">{saved.results?.synthetic?'We still don’t know. The numbers came from a simulation. They can show how the chart works, but they can’t answer this question.':evidenceGap?'There isn’t enough checked evidence to answer this yet.':saved.readerBrief?.explanation||'Read the short version first. The details are in the PDF.'}</p>
+ {saved.readerBrief?.example&&<div className="readerTry"><b>Picture this</b><p>{saved.readerBrief.example}</p>{saved.results?.synthetic&&<p>{saved.readerBrief.explanation}</p>}</div>}
+ <div className="readerCounts"><div><strong>{sourceLeads.length}</strong> search results</div><div><strong>{acquired.length}</strong> documents retrieved</div><div><strong>{checkedEvidence}</strong> claims checked by you</div></div>
+ {saved.readerBrief?.next&&<p><b>What would help?</b> {saved.readerBrief.next}</p>}
+ <div className="row"><a className="readerOpen" href={readerUrl} target="_blank" rel="noreferrer">{saved.quickRead?'Quick read':'Open PDF'} ↗</a>
+ {saved.quickRead&&<a href={readerUrl} download="quick-read.pdf">Save short PDF ↓</a>}
+ <a href={savedReportUrl} download="report.pdf">{fullLabel} ↓</a>
+ {tab!==11&&<button onClick={()=>nav(11)}>Report options</button>}
+ {tab!==7&&<button onClick={()=>nav(7)}>See the sources</button>}</div>
+ {draft&&<small>Showing the last saved version.</small>}
+ </article>:null
  const sourceAccessIssue=!!p&&(internet||(method!=='Quantitative'&&method!=='Theoretical'))&&(p.team[3].access?.sources===false||p.team[4].access?.notes===false||(method!=='Quantitative'&&p.team[0].access?.sources===false))
  const issues=[]
  if(p&&!f&&!running){
@@ -446,7 +665,7 @@ function Studio(){
  }
  })
 
- E(()=>{if(draftReady)show(true)},[draftReady,p?.id])
+ E(()=>{if(draftReady)show(false)},[draftReady,p?.id])
  const run=()=>{
  const limits=issues.some(x=>x.text==='Check research budget')
  const dataIssue=needsData||missingColumns
@@ -456,7 +675,7 @@ function Studio(){
  {reportReady()}
  {!f&&<article className="launchPanel">
  <button className="primary launchStudy" disabled={busy||running||!!setup} onClick={startResearch}>{busy?'Preparing research…':'START RESEARCH'}</button>
- <p className="launchCaption">Autonomous · 6 agents · {maxCalls>9?'9–'+maxCalls:'9'} model calls · 2 R stages · academic PDF</p>
+ <p className="launchCaption">Autonomous · 6 agents · {maxCalls>9?'9–'+maxCalls:'9'} model calls · 2 data checks · illustrated PDF</p>
  <small>{setup?'Complete the items below to start.':'One click saves your proposal and runs the entire workflow.'} Up to {p.calls+maxCalls} / {p.cap} total calls after launch. {(p.rate||0)*maxCalls} cents at configured rate.</small>
  {!!unassigned&&account.state==='Connected'&&<small>Automatically assign ChatGPT to {unassigned} unconfigured roles.</small>}
  {!!roleAdjustments&&<small>Allocate the remaining required calls to {roleAdjustments} {roleAdjustments===1?'role':'roles'} within the existing project cap; no increase to the project spending limit.</small>}
@@ -475,12 +694,12 @@ function Studio(){
  </div>
   {p.status==='Blocked'&&<p role="alert">{p.notes.at(-1)?.text}</p>}
  {!f&&<details className="workflow"><summary>Workflow plan · {maxCalls>9?'11–'+(maxCalls+2):'11'} tasks · {maxCalls>9?'9–'+maxCalls:'9'} model calls · 2 R stages</summary>
- <p>Up to two tasks run together. The agents complete independent review and produce a provisional PDF; final scientific approval is not assumed. Estimated reservation · {(p.rate||0)*maxCalls} cents at your configured rate.</p>
+ <p>Up to two tasks run together. The team checks each other’s work. The PDF shows what it found and what’s still unclear. Estimated reservation · {(p.rate||0)*maxCalls} cents at your configured rate.</p>
  {db.graph?.map(([k,i,deps,label])=><div key={k} className="taskRow"><small>{k} · {i<0?'R':p.team[i].name}</small> {!numeric&&k==="analysis"?"Index evidence with R":!numeric&&k==="fit"?"Assess source coverage":label}<br/><small>Requires {deps.join(' + ')||'objective'}</small></div>)}</details>}
- {f?.selection&&<article><b>Curator selection · {f.selection.file}</b><p>{f.selection.reason}</p><p>{f.selection.x} → {f.selection.y}</p>{!f.selection.synthetic&&<a href={f.selection.link||'https://zenodo.org/records/'+f.selection.id} target="_blank" rel="noreferrer">View source</a>}</article>}
- {f&&<section className="workflow"><h2>Workflow · {draftReady?'Finished':p.status}</h2>
+ {f?.selection&&<details><summary>{f.selection.synthetic?"Where the practice numbers came from":"Which data the team chose"}</summary><b>{f.selection.file}</b><p>{f.selection.reason}</p><p>{f.selection.x} → {f.selection.y}</p>{!f.selection.synthetic&&<a href={f.selection.link||'https://zenodo.org/records/'+f.selection.id} target="_blank" rel="noreferrer">View source</a>}</details>}
+ {f&&<details className="workflow" open={!draftReady}><summary>{draftReady?'Behind the scenes · completed steps':'Team progress · '+p.status}</summary>
  <p aria-live="polite">{f.tasks.filter(t=>t.status==='COMPLETED'||(draftReady&&t.key==='report')).length} / {f.tasks.length} complete · {p.calls} / {p.cap} calls · {p.spent||0} / {p.ceiling||0} cents reserved</p>
- {draftReady?<p>Execution complete. The report is available in Activity; source verification and scientific approval are separate.</p>:f.closed&&<p>Save a new project revision to start a new workflow. Earlier records remain in Research timeline.</p>}
+ {draftReady?<p>Your PDF is ready above. These notes show the work that went into it.</p>:f.closed&&<p>Save a new project revision to start a new workflow. Earlier records remain in Research timeline.</p>}
  {f.allocation?.adaptations?.length>0&&<details><summary>Adaptive Coach allocation</summary>{f.allocation.adaptations.map((a,i)=><p key={i}>{a.reason}</p>)}</details>}{f.protocol&&<article><b>Coach protocol</b><p>{f.protocol.question}</p><p>{f.protocol.method}</p><small>Stop when · {f.protocol.stoppingRule}</small></article>}
  {active&&!running&&<details><summary>Adjust project limits</summary><form onSubmit={e=>{e.preventDefault();const v=new FormData(e.currentTarget);act('limits',{cap:Number(v.get('cap')),ceiling:Number(v.get('ceiling'))})}}>
  <label>Total calls<input name="cap" type="number" min={p.calls} defaultValue={p.cap}/></label>
@@ -501,10 +720,10 @@ function Studio(){
  </>}
  </div>)}
  {!draftReady&&['Review required','Draft complete'].includes(p.status)&&<button onClick={()=>nav(10)}>Optional director review</button>}
- <details><summary>Message ledger · {f.messages.length}</summary><pre>{JSON.stringify(f.messages,null,2)}</pre></details>
- </section>}</>}
+ <details><summary>Team messages · {f.messages.length}</summary><pre>{JSON.stringify(f.messages,null,2)}</pre></details>
+ </details>}</>}
  const methodDetail=()=>Array.isArray(p.results?.methodResults)&&<article><h2>Method-specific R outputs</h2>{p.results.methodFigure&&<img src={'/files/'+p.output+'/method-figure.png'} alt="R numerical experiment"/>}{p.results.methodResults.map((r,i)=><div key={i} className="taskRow"><b>{r.Metric}</b><p>{r.Value} · {r.Scope}</p></div>)}</article>
- const result=()=> p.output&&p.results?.register?<><article><b>{p.method==='Theoretical'?'R theoretical results':'R evidence-coverage results'}</b><p>{p.results.summary}</p><p>{p.results.warning}</p>{p.method!=='Theoretical'&&<><img alt="R-generated evidence collection status" src={'/files/'+p.output+'/figure.png'} onError={e=>e.currentTarget.style.display='none'}/><small>Evidence coverage is not a historical finding.</small></>}</article>{methodDetail()}{files(p.output)}</>:p.output?<><article><b>R · matched across two runs</b><p>{p.results.summary}</p><p className="warn">{p.results.warning}</p><img alt="R scatterplot and fitted line" src={'/files/'+p.output+'/figure.png'}/><small>SHA-256 · {p.results.hash}</small></article>{methodDetail()}{files(p.output)}</>:<article>{running?'Working…':'No current report. Run R after saving your inputs.'}</article>
+ const result=()=> p.output&&p.results?.register?<><article><b>{p.method==='Theoretical'?'R theoretical results':'R evidence-coverage results'}</b><p>{p.results.summary}</p><p>{p.results.warning}</p>{p.method!=='Theoretical'&&<><img alt="R-generated evidence collection status" src={'/files/'+p.output+'/figure.png'} onError={e=>e.currentTarget.style.display='none'}/><small>Evidence coverage is not a historical finding.</small></>}</article>{methodDetail()}{files(p.output)}</>:p.output?<><article><b>R · matched across two runs</b><p>{p.results.summary}</p><p className="warn">{p.results.warning}</p><img alt={p.results.chart?.title||"R data plot"} src={'/files/'+p.output+'/figure.png'}/>{p.results.chart&&<ChartSummary info={p.results.chart}/>}<small>SHA-256 · {p.results.hash}</small></article>{methodDetail()}{files(p.output)}</>:<article>{running?'Working…':'No current report. Run R after saving your inputs.'}</article>
  const settings=<><label>Reading size<select value={size} onChange={e=>resize(e.target.value)}>{[12,14,17].map(n=><option key={n}>{n}</option>)}</select></label><label>Role names<select value={lang} onChange={e=>terms(e.target.value)}><option>Game</option><option>Academic</option></select></label><button onClick={()=>toggle(theme==='dark'?'light':'dark')}>Switch theme</button></>
  const windows=account.usage?.windows||[]
  const duration=w=>w.minutes===10080?'Week':w.minutes%60===0?w.minutes/60+'h':w.minutes+'m'
@@ -519,24 +738,34 @@ function Studio(){
  {a.model==='@chatgpt'&&<button disabled={running||busy} onClick={()=>act('ask',{i:idx,question:'State your role and one limitation of this research proposal.'})}>Test {a.name} · 1 call</button>}</>}</div></article>
  function content(){switch(tab){
  case 16:return <QuickGuide go={nav} hasProject/>
- case 0:return <><div className="links"><button onClick={()=>nav(1)}>{method} · Change method</button><button onClick={()=>nav(16)}>Quick guide →</button></div><small>{p.demo?'SYNTHETIC STUDY · SEED 42':'LOCAL PROJECT'} / REV {p.rev}</small><h1 title={tips[0]}>{p.title}</h1><Journey p={p} nav={nav}/>{run()}<details className="importNotes"><summary>Research objective</summary><p>{p.objective||'Define your research question in Research proposal.'}</p></details><h2>Research team</h2>{roster()}<h2>Review status</h2><div className="row">{rounds.map((r,i)=><button key={i} onClick={()=>nav(10)}>{r}<small>{p.reviews[i]}</small></button>)}</div>{result()}</>
+ case 0:return <><div className="links"><button onClick={()=>nav(1)}>{method} · Change method</button><button onClick={()=>nav(16)}>Quick guide →</button></div><small>{p.demo?'SYNTHETIC STUDY · SEED 42':'LOCAL PROJECT'} / REV {p.rev}</small><h1 title={tips[0]}>{p.title}</h1><Journey p={p} nav={nav}/>{run()}<details className="importNotes"><summary>Research objective</summary><p>{p.objective||'Define your research question in Research proposal.'}</p></details><details><summary>Meet the team and see their checks</summary>{roster()}<h2>Review status</h2><div className="row">{rounds.map((r,i)=><button key={i} onClick={()=>nav(10)}>{r}<small>{p.reviews[i]}</small></button>)}</div></details>{reportAvailable&&<details><summary>Charts, numbers and downloadable files</summary>{result()}</details>}</>
  case 1:return <>{methodMenu()}{method!=='Quantitative'&&method!=='Theoretical'&&<article><label title="The Coach can assign an additional source check and a sentence-level review using unreserved calls."><input type="checkbox" checked={!!p.adaptive} disabled={running||!!active} onChange={e=>change({adaptive:e.target.checked})}/> Adaptive review · up to two extra calls</label><p>Uses spare project and role allowances for evidence gaps, disagreements and cited sentences. Required reviews keep their budget.</p></article>}<Transfer p={p} method={method} source={source} notify={notify}/>{importer()}{excerpt("Imported launch checklist",p.proposal?.launch)}{excerpt("Original TXT · all sections",p.proposal?.original)}{field('Study title','title')}{field('Objective and questions','objective',4)}{field('Hypotheses · one per line','hypotheses',5)}{field('Protocol and stopping rules','protocol',5)}{run()}</>
  case 2:return null
  case 3:return <>{roster()}<h2>{a.name} / {a.role}</h2><p>{a.instruction}</p><textarea value={q} onChange={e=>type(e.target.value)} placeholder="Ask for a challenge, explanation or revised approach"/><button disabled={!q||running||busy} onClick={()=>act('ask',{i:idx,question:q})}>Ask {a.name}</button> <button disabled={!q} onClick={()=>act('note',{text:q})}>Record note</button>{run()}{feed()}</>
  case 17:return <SocialStudio key={p.id} project={saved}/>
  case 4:case 13:return <>{tab===13&&<article><h2>Delete this study</h2><p>Removes this entry, its revision history and its unshared output files. Other studies and library teams are kept.</p><button disabled={!!draft||busy||running||!!active} onClick={()=>{if(confirm('Permanently delete “'+p.title+'” and its history?'))act('deleteEntry')}}>Delete study…</button></article>}{snapshot&&<article><small>REV {snapshot.rev} · {snapshot.status}</small><h2>{snapshot.title}</h2><p>{snapshot.objective}</p><p>{snapshot.protocol}</p><p>{snapshot.results?.summary}</p>{snapshot.output&&files(snapshot.output)}<details><summary>Full revision</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(snapshot,null,2)}</pre></details></article>}{log.map(e=><article key={e.rev}><small>{new Date(e.stamp).toLocaleString()} · REV {e.rev}</small><b>{e.event}</b> <button onClick={()=>act('snapshot',{from:e.rev})}>Inspect</button> <button onClick={()=>act('branch',{from:e.rev})}>Branch here</button></article>)}</>
- case 5:return <>{field('Competing hypotheses','hypotheses',6)}{field('Predictions, falsifiers and decision rules','protocol',6)}{field('Claim IDs, tests, objections and dispositions','claims',6)}</>
+ case 5:return <><article><h2>What would change your mind?</h2>
+ <p>Give each prediction a number like H1. Then write down what you expect to see and what would prove you wrong.</p>
+ {(p.hypotheses||'').split(/\r?\n/).filter(h=>/^H[0-9]+\b/i.test(h.trim())).map((h,i)=>{
+ const id=h.trim().match(/^H[0-9]+/i)[0].toUpperCase()
+ const quotes=matched.filter(v=>v.hypothesis?.toUpperCase()===id)
+ return <details key={i}><summary>{id} · {quotes.length?quotes.length+' quotes matched · '+quotes.filter(v=>v.verified).length+' checked':'No matching passage yet'}</summary>
+ <p>{h}</p>{quotes.map(v=><blockquote key={v.id}>{v.quote}<p><small>{v.source} · {v.verified?'Checked by you':'Needs a closer look'}</small></p></blockquote>)}</details>
+ })}
+ <p>A match means the words appear in the source. Read the surrounding text to see whether it backs up the prediction.</p>
+ <div className="links"><button onClick={()=>nav(7)}>See sources</button>{reportAvailable&&<a href={'/files/'+saved.output+'/hypothesis-status.csv'} download>Save prediction checks ↓</a>}</div></article>
+ {field('Predictions, one per line','hypotheses',6)}{field('How will you test them?','protocol',6)}{field('Claims and what could challenge them','claims',6)}</>
  case 6:return <>{field('Saved search phrases · one per line','queries',5)}{p.queries?.split('\n').filter(Boolean).map((line,i)=><button key={i} onClick={()=>type(line)}>{line}</button>)}<p>Only your search terms go to Crossref. Results are bibliographic leads. Check the original text before citing.</p><input placeholder="Literature keywords" value={q} onChange={e=>type(e.target.value)}/><button disabled={running||!q} onClick={()=>act('search',{query:q})}>Search Crossref</button>{p.matches?.map(m=><article key={m.doi}>{m.title}<p><a target="_blank" rel="noreferrer" href={'https://doi.org/'+encodeURI(m.doi)}>{m.doi}</a></p><button onClick={()=>change({sources:p.sources+'\nUnverified · '+m.title+' '+m.doi})}>Add lead</button></article>)}</>
- case 7:return <>{reportReady()}<article><h2>Evidence and source status</h2><p>The agents discovered these bibliographic records. They are source leads, not individually verified claims. No registry entry is required to finish a research draft.</p><b>{sourceLeads.length} literature leads · {checkedEvidence} checked claims</b>{sourceLeads.map((m,i)=><p key={m.doi||i}><a href={'https://doi.org/'+encodeURI(m.doi)} target="_blank" rel="noreferrer">{m.title}</a> <small>Metadata only — not evidence by itself</small></p>)}</article><article><h2>Retrieved documents</h2><p>{acquired.length} public source documents retrieved; {matched.length} exact quotations matched by R. Quotation matching is not proof of the claim.</p>{acquired.map(d=><details key={d.id}><summary>{d.title} · {d.provider}</summary><p>{d.scope}</p><a href={d.url} target="_blank" rel="noreferrer">Open recorded source</a><p>SHA-256 {d.rawHash}</p>{d.passages.map(x=><article key={x.id}><small>{x.locator}</small><p>{x.text}</p></article>)}</details>)}{matched.map(v=><article key={v.id}><b>{v.claim}</b><p>{v.quote}</p><small>{v.source}</small><p>{v.verification}</p>{['fit','challenge3'].map(k=>{const j=f?.adjudications?.[k]?.claims?.find(x=>x.id===v.id);return j?<p key={k}>{k==='fit'?'Analyst':'Independent reviewer'}: {j.verdict} — {j.reason}</p>:null})}</article>)}{f?.acquisition?.attempts.filter(x=>x.status!=='RETRIEVED').map((x,i)=><small key={i}>{x.provider}: {x.status} — {x.reason}</small>)}</article><details><summary>Optional manual evidence editing (creates a new revision)</summary><p>Only edit if you have independently reviewed the source. Saving changes resets the current report; the earlier report remains in history.</p><button onClick={()=>change({evidence:[...(p.evidence||[]),{id:crypto.randomUUID(),claim:'',source:'',relation:'Inconclusive',verified:false}]})}>＋ Record evidence</button>{p.evidence?.map((v,i)=>{
+ case 7:return <>{reportReady()}<article><h2>What did the team find?</h2>{f?.acquisition?.attempts?.length>0&&<details><summary>Search history</summary>{f.acquisition.attempts.map((a,i)=><p key={i}>{a.provider} · {a.status==='NO_NEW_DOCUMENTS'?'No new documents':a.status==='UNAVAILABLE'?'Could not reach the site':a.status==='RETRIEVED'?'Document saved':'Could not use this document'} {a.query||''}</p>)}</details>}<p>These titles came up in a search. A title alone can’t tell us whether a claim is true.</p><b>{sourceLeads.length} literature leads · {checkedEvidence} checked claims</b>{sourceLeads.map((m,i)=><p key={m.doi||i}><a href={'https://doi.org/'+encodeURI(m.doi)} target="_blank" rel="noreferrer">{m.title}</a> <small>Metadata only — not evidence by itself</small></p>)}</article><article><h2>Retrieved documents</h2><p>{acquired.length} public source documents retrieved; {matched.length} exact quotations matched by R. Quotation matching is not proof of the claim.</p>{acquired.map(d=><details key={d.id}><summary>{d.title} · {d.provider}</summary><p>{d.scope}</p><a href={d.url} target="_blank" rel="noreferrer">Open recorded source</a><p>SHA-256 {d.rawHash}</p>{d.passages.map(x=><article key={x.id}><small>{x.locator}</small><p>{x.text}</p></article>)}</details>)}{matched.map(v=><article key={v.id}><b>{v.claim}</b><p>{v.quote}</p><small>{v.source}</small><p>{v.verification}</p>{['fit','challenge3'].map(k=>{const j=f?.adjudications?.[k]?.claims?.find(x=>x.id===v.id);return j?<p key={k}>{k==='fit'?'Analyst':'Independent reviewer'}: {j.verdict} — {j.reason}</p>:null})}</article>)}{f?.acquisition?.attempts.filter(x=>x.status!=='RETRIEVED').map((x,i)=><small key={i}>{x.provider}: {x.status} — {x.reason}</small>)}</article><details><summary>Optional manual evidence editing (creates a new revision)</summary><p>Only edit if you have independently reviewed the source. Saving changes resets the current report; the earlier report remains in history.</p><button onClick={()=>change({evidence:[...(p.evidence||[]),{id:crypto.randomUUID(),claim:'',source:'',relation:'Inconclusive',verified:false}]})}>＋ Record evidence</button>{p.evidence?.map((v,i)=>{
 const update=patch=>change({evidence:p.evidence.map(t=>t.id===v.id?{...t,...patch}:t)})
 return <article key={v.id}><small>C-{v.id.slice(0,8)}</small><label>Claim and hypothesis<input value={v.claim} onChange={e=>update({claim:e.target.value,verified:false})}/></label><label>Source, page or execution ID<input value={v.source} onChange={e=>update({source:e.target.value,verified:false})}/></label><select value={v.relation} onChange={e=>update({relation:e.target.value,verified:false})}>{['Supports','Contradicts','Inconclusive','Withdrawn'].map(x=><option key={x}>{x}</option>)}</select><button disabled={!v.claim.trim()||!v.source.trim()} onClick={()=>update({verified:!v.verified})}>{v.verified?'Director checked · undo':'Confirm I checked the source'}</button></article>})}{field('Sources · citation, page, DOI and verification status','sources',8)}{field('Claims · link identifiers to supporting and conflicting evidence','claims',8)}{p.results&&<small>Input fingerprint · {p.results.hash}</small>}</details></>
- case 8:return <>{methodMenu()}{numeric&&!internet&&<>{excerpt("Imported R laboratory brief",p.proposal?.lab)}<p>{p.demo?'Synthetic fixture · 120 observations. Columns time, signal, instrument, exposure.':p.raw?'CSV attached':'Attach a CSV with column headers.'} The R worker fits one linear model with an intercept. No rows are dropped.</p><label>Replace input · CSV under 10 MB<input type="file" accept=".csv" onChange={e=>{const f=e.target.files[0];if(!f||f.size>10000000)return notify('Choose a CSV under 10 MB');let reader=new FileReader();reader.onload=()=>{upload(String(reader.result).split(',')[1]);change({demo:false,sources:((!p.raw||method==='Mixed methods')?p.sources+'\n\n':'')+'User CSV · '+f.name,discussion:'Interpretation pending.'})};reader.readAsDataURL(f)}}/></label>{field('Predictor column','x')}{field('Response column','y')}</>}{run()}{result()}</>
- case 9:return <>{run()}{result()}{feed()}</>
+ case 8:return <><p>For a line fit, choose two different number columns. For dates, named groups or candle charts, use <button onClick={()=>nav(9)}>Statistical charts</button>.</p>{methodMenu()}{numeric&&!internet&&<>{excerpt("Imported R laboratory brief",p.proposal?.lab)}<p>{p.demo?'Synthetic fixture · 120 observations. Columns time, signal, instrument, exposure.':p.raw?'CSV attached':'Attach a CSV with column headers.'} The R worker fits one linear model with an intercept. No rows are dropped.</p><label>Replace input · CSV under 10 MB<input type="file" accept=".csv" onChange={e=>{const f=e.target.files[0];if(!f||f.size>10000000)return notify('Choose a CSV under 10 MB');let reader=new FileReader();reader.onload=()=>{upload(String(reader.result).split(',')[1]);change({demo:false,sources:((!p.raw||method==='Mixed methods')?p.sources+'\n\n':'')+'User CSV · '+f.name,discussion:'Interpretation pending.'})};reader.readAsDataURL(f)}}/></label>{field('Predictor column','x')}{field('Response column','y')}</>}{run()}{result()}</>
+ case 9:return <><PlotPanel key={p.id} project={p.output&&!p.results?.register?p.id:null}/>{run()}{result()}{feed()}</>
  case 10:case 12:return <>{reportReady()}<article><h2>Optional director assessment</h2><p>Agent reviews are already recorded. This is not a step required to obtain your PDF. Do not mark evidence integrity Pass without checked claims.</p>{evidenceGap&&<p className="warn">Evidence integrity cannot pass yet. Select Insufficient evidence or leave this assessment unfinished. <button onClick={()=>nav(7)}>View discovered sources</button></p>}</article>{excerpt("Imported review guidance",p.proposal?.settings)}{rounds.map((r,i)=><article key={i}><small>ROUND 0{i+1} · {p.reviews[i]}</small><h2>{r}</h2><p>{['Which alternative mechanisms remain plausible?','Do the assumptions and diagnostics support this inference?','Which claims lack a verified primary source?'][i]}</p><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.target);act('review',{i,reason:f.get('reason'),verdict:f.get('verdict')})}}><select name="verdict">{['Insufficient evidence','Critical defect','Major revision','Pass'].map(v=><option key={v} disabled={i===2&&v==='Pass'&&evidenceGap&&method!=='Theoretical'}>{v}</option>)}</select><textarea required name="reason" placeholder="Director assessment and evidence"/><button disabled={!p.output||running}>Record assessment</button></form></article>)}<p>All three rounds must pass only for internal scientific approval. The PDF is available without that approval.</p>{feed()}</>
- case 11:return <><PaperSettings p={p} change={change}/><SentenceReview p={p} busy={busy||running||!!draft} act={act}/>{field('Discussion and conclusions','discussion',7)}{field('References','sources',5)}{run()}{p.output&&<><iframe title="Manuscript PDF" src={'/files/'+p.output+'/manuscript.pdf'}/>{files(p.output)}</>}</>
+ case 11:return <>{reportReady()}{reportAvailable&&<><div className="row"><button disabled={busy||!!draft} onClick={()=>act('refreshReport')}>{busy?'Making your PDF…':'Rebuild PDF from saved data'}</button><small>Uses R on your computer · No model calls</small></div><iframe key={saved.output} title="Research PDF" src={readerUrl}/>{files(saved.output)}</>}<details><summary>Writing, sources and layout settings</summary><PaperSettings p={p} change={change}/><SentenceReview p={p} busy={busy||running||!!draft} act={act}/>{field('Discussion and conclusions','discussion',7)}{field('References','sources',5)}</details>{!reportAvailable&&run()}</>
  case 14:return <><h1>{p.calls} / {p.cap} model calls</h1>{p.team.map((t,i)=><article key={i}>{t.name} · {p.callsByRole?.[i]||0} of {t.budget} calls reserved</article>)}<p>Failures count toward limits. Actual token costs are unavailable.</p></>
  case 15:return <>{excerpt("Imported settings and review brief",p.proposal?.settings)}{settings}<label>Project call limit<input type="number" min="0" value={p.cap} onChange={e=>change({cap:Number(e.target.value)})}/></label><label>Estimated maximum cents per call<input type="number" min="0" value={p.rate||0} onChange={e=>change({rate:Number(e.target.value)})}/></label><label>Project spending ceiling in cents<input type="number" min="0" value={p.ceiling||0} onChange={e=>change({ceiling:Number(e.target.value)})}/></label><p>Reservations use your estimate. Zero tracks only calls. Provider billing is unavailable. Failures still consume reservations.</p><label>Team execution<select value={p.mode} onChange={e=>change({mode:e.target.value})}>{['Manual','Supervised','Autonomous'].map(s=><option key={s}>{s}</option>)}</select></label><p>Manual runs one step. Supervised pauses after planning, evidence audit and R. Autonomous continues to a draft. Review remains with you.</p></>
  }}
- return <div className={theme} style={{fontSize:size+'px'}}><header><button aria-label="Toggle navigation" onClick={()=>fold(!pin)}>☰</button><strong className="brand42" title={"Build "+loadedBuild}>⬡ EPIS-ALE-42 <small>{loadedBuild.slice(0,8)}</small></strong><a className="github42" href="https://github.com/immenseforest" target="_blank" rel="noreferrer">GitHub ↗</a><div className="headerStatus">{firstIssue?<button className="headerIssue" onClick={()=>firstIssue.text.startsWith('Connect ChatGPT')?openAccount(true):nav(firstIssue.tab)} title={issues.map(v=>v.text).join(' · ')} aria-label={issues.map(v=>v.text).join(' · ')}>{issues.map(v=>v.text).join(' · ')}</button>:<span>{draftReady?'Draft ready':p?.status}</span>}</div><div className="accountDock" onKeyDown={e=>{if(e.key==='Escape')openAccount(false)}}><button className="accountButton" aria-expanded={accountOpen} onClick={()=>openAccount(!accountOpen)} title="Check the local ChatGPT session or sign in"><i className={account.state==='Connected'?'online':''}/>ChatGPT <b>{account.state==='Connected'?'Connected':'Pending'}</b>{windows.map(w=><span key={w.minutes} className="quotaMeter" title={duration(w)+' · '+w.remaining+'% remaining · resets '+resetLabel(w)}>{duration(w)} {w.remaining}% left<meter min="0" max="100" value={w.remaining}/></span>)} ▾</button>{accountOpen&&<section className="accountPanel"><button className="dismiss" aria-label="Close connection panel" onClick={()=>openAccount(false)}>×</button>{connect()}</section>}</div><button aria-expanded={right} onClick={()=>show(!right)}>Activity ◫</button></header><div className="shell">{pin&&<aside><small>RESEARCH STUDIO</small><select aria-label="Project" disabled={!!draft} value={p?.id||''} onChange={e=>{select(e.target.value);inspect(null);goto(0)}}>{db.projects.map(v=><option key={v.id} value={v.id}>{v.title}</option>)}</select><div className="row"><button onClick={()=>act('create')}>＋ New</button></div><button className="homeLink42" aria-current={tab===42?"page":undefined} onClick={()=>nav(42)}>42 Home</button>{pages.map((v,i)=><React.Fragment key={i}>{[0,5,10,13].includes(i)&&<small>{({0:'PROJECT',5:'INVESTIGATION',10:'PUBLICATION',13:'SYSTEM'})[i]}</small>}<button title={tips[i]} className={tab===i?'active':''} onClick={()=>nav(i)}>{String(i).padStart(2,'0')} {v}{issues.some(x=>x.tab===i)&&<span className="navIssue" title={issues.filter(x=>x.tab===i).map(x=>x.text).join('; ')} aria-label="Needs attention">!</span>}</button></React.Fragment>)}</aside>}<main>{loadedBuild&&account.version&&loadedBuild!==account.version&&<article role="status">Update ready. Save any edits, then <button disabled={!!draft||running} onClick={()=>location.reload()}>Load new version</button></article>}{msg&&<p role="alert">{msg}</p>}{draft&&<div className="bar"><button className="primary" disabled={busy||running} onClick={()=>act('save',{value:draft,csv,rev:draft.rev})}>Save revision</button> <button onClick={()=>{edit(null);upload('');notify('')}}>Discard</button> · Resets current review</div>}{!db.wizardImport&&db.methods?<article role="alert">The older server is still active. Double-click start.cmd in the app folder to enable Wizard import and the updated engine.</article>:null}{tab===42?<Home42 go={nav} study={!!p}/>:!p&&tab===16?<><h1>Quick guide</h1><QuickGuide go={nav}/></>:!p&&tab===2?<><h1>Draft room</h1><DraftRoom lang={lang} onImport={refresh} wizardImport={db.wizardImport}/></>:!p?<><button onClick={()=>goto(16)}>Quick guide</button><h1>Start an investigation</h1>{importer()}<button className="primary launchStudy" onClick={()=>act('create')}>NEW RESEARCH</button> </>:<><small>EPIS / {String(tab).padStart(2,'0')} / {pages[tab].toUpperCase()}</small>{tab!==0&&<h1 title={tips[tab]}>{pages[tab]} <Help tip={tips[tab]}/></h1>}<div hidden={tab!==2}>{roomOpen&&!draft?<DraftRoom key={p.id} project={p} locked={running||busy||!!active} lang={lang} onImport={refresh} wizardImport={db.wizardImport} onAssign={v=>act("assignTeam",{rid:v.rid,version:v.version})}/>:<p>Save or discard your project edits to open the Draft Room.</p>}</div>{content()}</>}</main>{right&&p&&tab!==42&&<aside className="feed"><small>ACTIVITY / {p.mode.toUpperCase()}</small>{reportDownload()}<h2>Research log</h2><button onClick={()=>nav(3)}>Contact team →</button>{feed()}</aside>}</div></div>
+ return <div className={theme} style={{fontSize:size+'px'}}><header>{!discovering&&<button aria-label="Toggle navigation" onClick={()=>fold(!pin)}>☰</button>}<strong className="brand42" title={"Build "+loadedBuild}>⬡ EPIS-ALE-42 <small>{loadedBuild.slice(0,8)}</small></strong><b className="buildSignal">under construction</b><a className="github42" href="https://github.com/immenseforest" target="_blank" rel="noreferrer">GitHub ↗</a><button className="dwSwitch" aria-pressed={discovering} title="Switch between academic research and Dotweaver discovery without starting a run" onClick={()=>switchMode(discovering?'Academic':'Dotweaver')}>{discovering?'← Academic':'✦ Dotweaver'}</button><div className="headerStatus">{discovering?<span>Discovery</span>:firstIssue?<button className="headerIssue" onClick={()=>firstIssue.text.startsWith('Connect ChatGPT')?openAccount(true):nav(firstIssue.tab)} title={issues.map(v=>v.text).join(' · ')} aria-label={issues.map(v=>v.text).join(' · ')}>{issues.map(v=>v.text).join(' · ')}</button>:<span>{draftReady?'Draft ready':p?.status}</span>}</div><ModelPanel connected={account.state} closeAccount={openAccount}/><div className="accountDock" onKeyDown={e=>{if(e.key==='Escape')openAccount(false)}}><button className="accountButton" aria-expanded={accountOpen} onClick={()=>openAccount(!accountOpen)} title="Check the local ChatGPT session or sign in"><i className={account.state==='Connected'?'online':''}/>ChatGPT <b>{account.state==='Connected'?'Connected':'Pending'}</b>{windows.map(w=><span key={w.minutes} className="quotaMeter" title={duration(w)+' · '+w.remaining+'% remaining · resets '+resetLabel(w)}>{duration(w)} {w.remaining}% left<meter min="0" max="100" value={w.remaining}/></span>)} ▾</button>{accountOpen&&<section className="accountPanel"><button className="dismiss" aria-label="Close connection panel" onClick={()=>openAccount(false)}>×</button>{connect()}</section>}</div>{!discovering&&<button aria-expanded={right} onClick={()=>show(!right)}>Activity ◫</button>}</header><div className="shell">{discovering?<Discovery account={account} title={p?.title}/>:<>{pin&&<aside><small>RESEARCH STUDIO</small><select aria-label="Project" disabled={!!draft} value={p?.id||''} onChange={e=>{select(e.target.value);inspect(null);goto(0)}}>{db.projects.map(v=><option key={v.id} value={v.id}>{v.title}</option>)}</select><div className="row"><button onClick={()=>act('create')}>＋ New</button></div><button className="homeLink42" aria-current={tab===42?"page":undefined} onClick={()=>nav(42)}>42 About this app</button>{pages.map((v,i)=><React.Fragment key={i}>{[0,5,10,13].includes(i)&&<small>{({0:'PROJECT',5:'INVESTIGATION',10:'PUBLICATION',13:'SYSTEM'})[i]}</small>}<button title={tips[i]} className={tab===i?'active':''} onClick={()=>nav(i)}>{String(i).padStart(2,'0')} {v}{issues.some(x=>x.tab===i)&&<span className="navIssue" title={issues.filter(x=>x.tab===i).map(x=>x.text).join('; ')} aria-label="Needs attention">!</span>}</button></React.Fragment>)}</aside>}<main>{loadedBuild&&account.version&&loadedBuild!==account.version&&<article role="status">Update ready. Save any edits, then <button disabled={!!draft||running} onClick={()=>location.reload()}>Load new version</button></article>}{msg&&<p role="alert">{msg}</p>}{draft&&<div className="bar"><button className="primary" disabled={busy||running} onClick={()=>act('save',{value:draft,csv,rev:draft.rev})}>Save revision</button> <button onClick={()=>{edit(null);upload('');notify('')}}>Discard</button> · Resets current review</div>}{!db.wizardImport&&db.methods?<article role="alert">The older server is still active. Double-click start.cmd in the app folder to enable Wizard import and the updated engine.</article>:null}{tab===42?<Home42 go={nav} study={!!p}/>:!p&&tab===9?<PlotPanel/>:!p&&tab===16?<><h1>Quick guide</h1><QuickGuide go={nav}/></>:!p&&tab===2?<><h1>Draft room</h1><DraftRoom lang={lang} onImport={refresh} wizardImport={db.wizardImport}/></>:!p?<><button onClick={()=>goto(16)}>Quick guide</button><h1>Start an investigation</h1>{importer()}<button className="primary launchStudy" onClick={()=>act('create')}>NEW RESEARCH</button> </>:<><small>EPIS / {String(tab).padStart(2,'0')} / {pages[tab].toUpperCase()}</small>{tab!==0&&<h1 title={tips[tab]}>{pages[tab]} <Help tip={tips[tab]}/></h1>}<div hidden={tab!==2}>{roomOpen&&!draft?<DraftRoom key={p.id} project={p} locked={running||busy||!!active} lang={lang} onImport={refresh} wizardImport={db.wizardImport} onAssign={v=>act("assignTeam",{rid:v.rid,version:v.version})}/>:<p>Save or discard your project edits to open the Draft Room.</p>}</div>{content()}</>}</main>{right&&p&&tab!==42&&<aside className="feed"><small>ACTIVITY / {p.mode.toUpperCase()}</small>{reportDownload()}<h2>Research log</h2><button onClick={()=>nav(3)}>Contact team →</button>{feed()}</aside>}</>}</div></div>
 }
 ReactDOM.createRoot(document.getElementById('root')).render(<Studio/>)

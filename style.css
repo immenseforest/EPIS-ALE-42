@@ -67,3 +67,45 @@ aside>button.homeLink42[aria-current],aside>button.homeLink42:hover{border-left:
 .history42 time{color:var(--orange)}
 @media(max-width:760px){.source42{float:none;display:inline-block}.history42 article{grid-template-columns:1fr;gap:.35em}.github42{font-size:.78em}.home42 nav button{font-size:.87em}.home42 .pair{gap:0}.home42 .pair article{margin:.45em 0}}
 
+.dwSwitch{white-space:nowrap;color:var(--orange);border-color:var(--orange);font-weight:bold}
+.dw>div{max-width:78em;overflow-wrap:anywhere}
+.dw h1{margin:.12em 0;font-size:2.35em}.dw h2{font-size:1.15em;line-height:1.5}
+.dwRow,.dwGrid{display:flex;align-items:center;justify-content:space-between;gap:.9em;flex-wrap:wrap}
+.dwGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;margin:1em 0}
+.dwGrid article{margin:0;padding:1em;border-top:2px solid var(--blue)}
+.dwGrid strong{font-size:1.55em}.dw b{color:var(--orange)}
+.dwFlow{border-left:2px solid var(--border);padding-left:1.4em;margin:2em 0}
+.dwFlow p{margin:.3em 0;color:var(--muted)}
+.dw input[type=number]{width:6em;display:inline-block}.dw select,.dwRow input{width:auto;max-width:100%}.dwRow>*{min-width:0;max-width:100%}
+.dwMap{display:block;max-width:48em;width:100%;margin:auto}.dwMap g{cursor:pointer}.dwMap g:hover circle,.dwMap g:focus circle{stroke:var(--orange);stroke-width:3}
+.dw a{color:var(--blue)}.dw small{letter-spacing:.06em}.dw .row{flex-wrap:wrap}
+@media(max-width:1050px){.dwGrid{grid-template-columns:repeat(2,minmax(0,1fr))}header:has(.dwSwitch){height:auto;flex-wrap:wrap;padding:.5em}.dark:has(.dwSwitch),.light:has(.dwSwitch){display:flex;flex-direction:column;height:100dvh}.shell:has(.dw),header:has(.dwSwitch)+.shell{height:auto;flex:1;min-height:0}}
+@media(max-width:530px){.dwGrid{grid-template-columns:1fr}.dwFlow{padding-left:.7em}.dw article{padding:.9em}}
+.dwImport{padding:0 0 1em;margin:0 0 1em;border-bottom:1px solid var(--border)}
+.dw .dwPicker{cursor:pointer;display:inline-block;position:relative;overflow:hidden;color:var(--cyan);padding:.68em .9em;border:1px solid var(--blue);border-radius:6px;margin:0}
+.dwPicker:focus-within,.dwPicker:hover{outline:2px solid var(--orange)}
+.dwPicker input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;width:100%;height:100%}
+.dwLog{border-left:3px solid var(--orange)}.dwLog h2{margin:0}.dwLog .dwRow{margin-bottom:.65em}
+.dwEvents{max-height:22em;overflow:auto;scrollbar-width:thin}.dwEvents>div{display:grid;grid-template-columns:9em 14em minmax(0,1fr);gap:.65em;padding:.55em .2em;border-top:1px solid var(--border);font-size:.91em}
+.dwEvents time{color:var(--muted)}.dwEvents b{color:var(--blue)}.dwEvents>div:first-child b{color:var(--orange)}
+@media(max-width:720px){.dwEvents>div{grid-template-columns:8.5em 1fr;gap:.2em}.dwEvents span{grid-column:1/-1}}
+.mpTrigger{font-size:.88em;white-space:nowrap;line-height:1.15;padding:.45em .7em;flex:none}.mpTrigger small{margin-top:.3em;font-size:.85em;color:var(--cyan);letter-spacing:0}
+.mp{width:min(58em,95vw);max-height:90dvh;padding:0;border:1px solid var(--border);background:var(--bg);color:var(--fg);border-radius:12px;box-shadow:0 20px 80px #0009;overflow:hidden}
+.mp[open]{display:flex;flex-direction:column}.mp::backdrop{background:#030919bb}
+.mpHead,.mpPresets{display:flex;align-items:center;gap:.5em;flex-wrap:wrap}.mpHead{background:var(--panel);padding:.85em 1.2em}.mpHead>*:first-child{margin-right:auto}
+.mpBody{padding:1.15em;overflow:auto;min-height:0}.mp fieldset{padding:0;margin:0;min-width:0;border:0}.mp select{width:100%;min-width:0;margin:0;font-size:.95em}.mpPresets{margin:.85em 0}.mpPresets button,.mpRole button{padding:.5em .65em;font-size:.9em}.mpRole{display:grid;grid-template-columns:1.25fr 1.1fr .85fr auto;gap:.55em;align-items:center;padding:.36em 0;border-top:1px solid var(--border)}.mpRole b{font-size:.92em}.mp p{font-size:.91em;line-height:1.5}.mp small{color:var(--muted);letter-spacing:0}
+@media(max-width:1400px){header:has(.mpTrigger){height:auto;flex-wrap:wrap;padding:.55em .8em}.dark:has(.mpTrigger),.light:has(.mpTrigger){display:flex;flex-direction:column;height:100dvh}header:has(.mpTrigger)+.shell{height:auto;flex:1;min-height:0}}
+@media(max-width:630px){.mpRole{grid-template-columns:1.3fr 1fr auto}.mpRole b{grid-column:1/-1}.mpBody,.mpHead{padding:.75em}.mpRole select{font-size:.86em;padding:.56em .3em}.mpHead small{max-width:48%}}
+header > b.buildSignal{color:#ffe45c;font-weight:700;font-size:.86em;white-space:nowrap;letter-spacing:.015em}
+.light .buildSignal{background:#080f23;padding:.35em .55em;border-radius:4px}
+header:has(.buildSignal){height:auto;min-height:4.3em;flex-wrap:wrap;padding:.5em .85em}
+.dark:has(.buildSignal),.light:has(.buildSignal){height:100dvh;display:flex;flex-direction:column}header:has(.buildSignal)+.shell{flex:1;height:auto;min-height:0}
+.dwWelcome{padding:1.35em 1.6em;margin:0 0 1.1em;border:1px solid var(--border);border-radius:14px;background:radial-gradient(ellipse at 85% 110%,#2a598b42,transparent 65%),var(--panel)}
+.dwWelcome h1{letter-spacing:-.055em;margin:.05em 0;line-height:1.18}.dwWelcome .dwIntro{margin:.4em 0 0;color:var(--muted)}.dwWelcome>div:last-child{max-width:min(100%,32em)}.dwWelcome select{flex:1;min-width:9em}
+.readerCard{background:linear-gradient(120deg,#142b50,#101c36 72%);border:1px solid #375e8c;border-top:3px solid #ffb35c;border-radius:12px;color:#f1f5fc;padding:1.6em}
+.readerCard small,.readerCard b{color:#ffb35c}.readerCard h2{font-size:clamp(1.4em,2.15vw,2.05em);line-height:1.23;letter-spacing:-.035em;margin:.55em 0;color:#f1f5fc}
+.readerCard p,.readerTry p{font-family:"Segoe UI",sans-serif;font-size:1.15em;line-height:1.5;color:#e4edfb;max-width:68ch}
+.readerTry{padding:.8em 1.1em;background:#0a152c;border-left:3px solid #91bdff}.readerTry p{margin:.25em 0}.readerTry b{color:#a6e8f9}
+.readerCounts{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;margin:1.1em 0}.readerCounts>div{border-top:1px solid #375e8c;padding-top:.7em;color:#c4d5f0}.readerCounts strong{display:block;color:#a6e8f9;font-size:1.6em}.readerCard .row{flex-wrap:wrap;align-items:center;gap:1em}
+.readerCard a{color:#a6e8f9}.readerCard a.readerOpen{background:#ffb35c;color:#080f23;font-weight:700;border-radius:6px;padding:.7em 1em;text-decoration:none}
+@media(max-width:600px){.dwWelcome{padding:1em}.readerCounts{grid-template-columns:1fr}.readerCounts strong{display:inline;margin-right:.5em}.readerCard{padding:1em}.buildSignal{font-size:.78em}.dwWelcome>div:last-child{width:100%}}

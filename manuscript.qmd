@@ -1,85 +1,52 @@
 ---
-title: "EPIS-ALE-42 Research Report"
+title: "EPIS-ALE-42  /  Field notes"
 format:
   pdf:
     pdf-engine: xelatex
     keep-tex: true
     colorlinks: true
-    geometry: margin=25mm
+    geometry: margin=24mm
+    include-in-header:
+      text: |
+        \usepackage{xcolor}
+        \definecolor{navy}{HTML}{080F23}
+        \definecolor{sky}{HTML}{91BDFF}
+        \definecolor{amber}{HTML}{FFB35C}
+        \pagecolor{navy}
+        \AtBeginDocument{\color[HTML]{F1F5FC}\raggedright\setlength{\emergencystretch}{3em}}
+        \usepackage{sectsty}
+        \sectionfont{\color{sky}}
+        \subsectionfont{\color{amber}}
 engine: knitr
 execute:
   echo: false
+  error: false
   warning: false
   message: false
 ---
 
-```{r}
-knitr::opts_chunk$set(echo=FALSE,warning=FALSE,message=FALSE)
-p <- jsonlite::read_json("input.json")
-r <- jsonlite::read_json("results.json", simplifyVector=TRUE)
-# Escape punctuation in untrusted text. Never evaluate model-generated source.
-safe <- function(x) {
-  x <- paste(unlist(x), collapse=" ")
-  gsub("([[:punct:]])","\\\\\\1",x,perl=TRUE)
+```{r, echo=FALSE, results='asis', error=FALSE, warning=FALSE, message=FALSE}
+# Escape markup in untrusted fields but keep ordinary prose readable.
+sections <- jsonlite::read_json("reader-sections.json",simplifyVector=FALSE)
+safe <- function(x){
+  chars <- strsplit(enc2utf8(x),"",fixed=TRUE)[[1]]
+  escape <- chars %in% strsplit("\\$<>[]{}*_~^#|&!","",fixed=TRUE)[[1]] | chars==intToUtf8(96)
+  chars[escape] <- paste0("\\",chars[escape])
+  lines <- strsplit(paste(chars,collapse=""),"\n",fixed=TRUE)[[1]]
+  lines <- sub("^([+=-])","\\\\\\1",trimws(lines))
+  paste(lines,collapse="\n\n")
+}
+for(b in sections){
+ v <- safe(b$value)
+ if(b$type=="figure"){
+   if(b$value %in% c("figure.pdf","method-figure.pdf"))cat("\n\n![](",b$value,")\n\n",sep="")
+ }else if(b$type=="appendix"){
+   cat("\n\n\\newpage\n\n# ",v,"\n\n",sep="")
+ }else if(b$type=="flag"){
+   cat("\n\n**",v,"**\n\n",sep="")
+ }else{
+   prefix <- switch(b$type,heading="# ",subhead="## ","")
+   cat("\n\n",prefix,v,"\n\n",sep="")
+ }
 }
 ```
-
-```{r}
-safeTable <- function(file) {
-  a <- read.csv(file,check.names=FALSE); a[] <- lapply(a,function(col)if(is.character(col))vapply(col,safe,"") else col); a
-}
-```
-
-## Study
-
-`r if (isTRUE(r$synthetic)) "**SYNTHETIC DATA — numerical demonstration only.**"`
-
-`r safe(p$template)`
-
-`r safe(p$title)`
-
-`r safe(p$objective)`
-
-## Hypotheses and protocol
-
-`r safe(p$hypotheses)`
-
-`r safe(p$protocol)`
-
-## Results
-
-`r safe(r$summary)`
-
-```{r}
-if (file.exists("estimates.csv")) knitr::kable(read.csv("estimates.csv"), digits=5)
-if (file.exists("evidence-coverage.csv")) knitr::kable(read.csv("evidence-coverage.csv"))
-```
-
-```{r}
-knitr::include_graphics("figure.pdf")
-```
-
-## Method-specific analysis
-
-```{r}
-knitr::kable(safeTable("method-results.csv"))
-if (file.exists("method-figure.pdf")) knitr::include_graphics("method-figure.pdf")
-```
-
-## Discussion and limitations
-
-`r safe(r$warning)`
-
-`r safe(if(is.null(p$flow$manuscript$text))p$discussion else p$flow$manuscript$text)`
-
-## Source and claim traceability
-
-```{r}
-if (file.exists("literature-leads.csv")) {
-  refs <- safeTable("literature-leads.csv")
-  if (identical(p$citationStyle,"Title-year")) refs <- refs[order(refs$Title,refs$Year),,drop=FALSE] else refs <- data.frame(Ref=seq_len(nrow(refs)),refs)
-  knitr::kable(refs)
-}
-```
-
-See manuscript-dependencies.json, claim-adjudication.json and the source snapshots for claim-level provenance. AI-assisted research; not externally peer reviewed.

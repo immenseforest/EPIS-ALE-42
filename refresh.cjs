@@ -3,7 +3,7 @@ const port=Number(process.env.PORT||4242),origin='http://127.0.0.1:'+port
 const dir=path.resolve(process.env.EPIS_HOME||(fs.existsSync('EPIS-4242/projects/history.sqlite')?'EPIS-4242/projects':'projects'))
 const instance=crypto.createHash('sha256').update(dir.toLowerCase()).digest('hex')
 const hash=crypto.createHash('sha256')
-for(const f of ['server.js','studio.js','index.html','style.css','lab.R','profile.R','evidence.R','advanced.R','method-analysis.R','publication.R','worldbank.R','manuscript.qmd','vendor/react.production.min.js','vendor/react-dom.production.min.js'])hash.update(f).update(fs.readFileSync(f))
+for(const f of ['server.js','studio.js','index.html','style.css','lab.R','charts.R','discovery.R','profile.R','evidence.R','advanced.R','method-analysis.R','publication.R','worldbank.R','manuscript.qmd','vendor/react.production.min.js','vendor/react-dom.production.min.js'])hash.update(f).update(fs.readFileSync(f))
 const version=hash.digest('hex').slice(0,16)
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 async function health(){
